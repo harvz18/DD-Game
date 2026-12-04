@@ -14,6 +14,7 @@
   "scripts": {
     "build": "npm run build --workspace=@dragon-dance/web",
     "check:boundaries": "node tools/check-boundaries.mjs",
+    "dev": "npm run dev --workspace=@dragon-dance/web",
     "lint": "eslint .",
     "test": "npm run check:boundaries && npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
