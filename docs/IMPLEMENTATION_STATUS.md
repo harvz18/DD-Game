@@ -1,0 +1,56 @@
+# Implementation status
+
+## Completed: Phases 1-3 foundations, controls, and pole geometry; partial Phases 4-6 local mechanics and HUD
+
+- npm workspace structure separates the web client, server, configuration, protocol, and headless simulation.
+- Strict TypeScript, versioned V12 defaults with units and validation, fixed-step seeded snapshots, and lint/typecheck/test/build/boundary scripts are in place.
+- The browser shell has a WebGL2 unsupported-device screen, a real R3F practice scene, independent Pointer Event joysticks, desktop input, performer selection, and a fixed elevated camera.
+- Nine independent performer roots reset in the owner-approved formation: performer 1 leads and performers 2-9 face the head.
+- The 120 Hz simulation implements camera-relative left hybrid input (6% dead zone; 6-40% turn-only; proportional walking, running, and crouching above it), a held right-stick hemisphere target, and simultaneous input with zero root displacement from stick-only or turn-only operations.
+- Fixed 1.64 m poles preserve the 1.32 m upper and 0.32 m lower segments about the grip, serialize their poses, and restrict infeasible downward targets without moving roots.
+- The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
+- Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
+- Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
+- A bounded 1.1 m simulation jump launches only from ground, retains pole/grip attachment, returns to the ground, and does not perform automatic crossings. Desktop Space sends a one-shot jump request.
+- Actual walking input can transmit fabric tension to a connected passive root; the bounded correction is unreachable without at least one walking input, so stick-only, turning, jumping, and external fabric disturbances cannot trigger root pulling. The optional foot-resistance setting demonstrably reduces this modeled pull.
+- HUD settings are versioned and persisted locally: documented size/opacity bounds, defaults restoration, drag-edit mode, and 2-, 3-, and 4-finger layout presets. Manual drag changes the layout to custom rather than overwriting a preset; existing v1 manual layouts migrate into preserved v2 custom layouts.
+- Mobile action controls now include one-shot Jump alongside held Run and Crouch. A portrait rotate overlay blocks accidental play outside the landscape layout; keyboard/pointer inputs clear on browser blur or backgrounding.
+- Fixed camera presets now include elevated (default), overhead, and low views. They remain fixed during play and do not alter simulation-space input.
+- A minimal PWA manifest and versioned service worker cache the local app shell plus same-origin static assets after first successful fetch; future API/WebSocket paths are bypassed.
+
+## In progress: Phase 4 physics validation and collision coverage
+
+- Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
+- Segment/pole clearance and non-adjacent segment separation are partial collision coverage. They are not performer-body collision or a validated self-crossing implementation.
+- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. Body clearance requires the pending grip/arm model, not an arbitrary collision exclusion.
+- The solver has only deterministic unit-level evidence; numerical stability and target-device performance are unmeasured.
+
+## Not implemented
+
+- Validated two-way pole/fabric force coupling, anatomical two-hand IK, and full hand/arm reach constraints.
+- Complete fabric/body, pole/body, and performer/performer collision, plus production-quality directional self-crossing validation.
+- Walking-tension calibration at the fabric length limit, including a validated foot-resistance model.
+- Browser interaction tests, real-device validation, measured mobile performance, and PWA install/offline validation.
+- Authoritative multiplayer listener/rooms, reconciliation, AI slot fill, persistence, Cloudflare integration, and deployment.
+
+## Known decisions and limitations
+
+- Rapier WASM compatibility and performance are unvalidated in browser and server targets.
+- No actual mobile-device test has occurred. The application must not be described as mobile-ready beyond its architecture.
+- Git was initialized locally; the repository has no initial commit yet.
+- The current Vite bundle is about 1.15 MB before gzip (about 315 KB gzip) because it includes Three/R3F. It builds successfully but needs measured loading/device profiling and bundle optimization.
+- Browser smoke interaction remains unrun: a 2026-12-04 recheck found the browser access host unavailable. This is not browser or device evidence.
+- Jump is a bounded vertical primitive only. Directional self-crossing clearance, leg/body collision checks, and hand-reach validation remain pending.
+- HUD repositioning, layout presets, orientation behavior, and camera controls are not browser/device validated. The manifest deliberately has no app icons.
+
+## Verification (2026-12-04)
+
+- Passed: `npm.cmd run lint`
+- Passed: `npm.cmd run typecheck`
+- Passed: `npm.cmd test` - 38 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, and HUD layout-preset regressions.
+- Passed: `npm.cmd run build` - Vite production build, with the documented chunk-size warning.
+- Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
+
+## Next phase
+
+Complete body and segment collision, directional self-crossing, and walking-tension requirements before authoritative multiplayer. Browser and physical-device verification remain required before claiming mobile support.

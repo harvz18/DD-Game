@@ -1,0 +1,24 @@
+# Testing strategy
+
+## Phase 1 automated gates
+
+- `npm run lint`: strict static analysis.
+- `npm run typecheck`: strict TypeScript checks for every workspace.
+- `npm test`: simulation import-boundary check and Vitest unit tests.
+- `npm run build`: production Vite build for the browser shell.
+
+Current automated tests prove configuration validation/default preservation, fixed-step contract behavior, serializable snapshot restoration, replay equality within this runtime, reset formation, left-stick zone boundaries, turn/stick zero root drift, proportional walking, walking-transmitted pull and foot-resistance reduction, right-hemisphere limits, release hold, simultaneous walk/stick input, pole length/ground restrictions, particle and non-adjacent segment separation, fabric/pole clearance, passive grip traces, bounded jumping, HUD layout persistence, import boundaries, and WebGL2 capability detection. They are deterministic regression evidence, not real-world physics or device validation.
+
+## Later acceptance mapping
+
+| V12 area | Current evidence and remaining proof |
+| --- | --- |
+| Reset, turning, stick-only drift | Seeded traces pass; every prohibited-operation root displacement is asserted at or below tolerance. |
+| Walking and pull | Connected passive-root and foot-resistance traces pass; calibration at length limit is pending. |
+| Passive grip, chain response, release | Gravity, external disturbance, active/passive, chain, and release traces pass; force/torque calibration is pending. |
+| Length, ground, collision, self-crossing | Pole/fabric length, ground, fabric/pole, particle, and segment regressions pass. Body/arm collision and valid/invalid directional jump cases remain unimplemented. |
+| HUD and multi-touch | Settings/preset persistence tests pass. Playwright pointer tests plus Android Chrome and iOS Safari physical-device protocols remain unrun. |
+| Multiplayer | Node-adapter integration tests for validation, ownership, replay, reconnect, loss, jitter, and 9+1 clients. |
+
+Performance evidence will report p50/p95 simulation and render timings, dropped steps, memory, bandwidth, browser/device/version, and scenario. No physical-device or performance claim is valid until measured.
+

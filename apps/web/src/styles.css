@@ -1,0 +1,54 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: #0d1b20;
+  color: #f4f7f7;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; }
+button { font: inherit; }
+
+.status-screen, .game-shell { min-height: 100dvh; }
+.status-screen { display: grid; align-content: center; gap: 0.75rem; padding: 2rem; text-align: center; }
+.status-screen h1, .status-screen p { margin: 0; }
+.status-screen p { color: #c2d1d5; }
+
+.game-shell { position: relative; overflow: hidden; background: #0d1b20; touch-action: none; }
+.game-canvas { position: absolute !important; inset: 0; pointer-events: none; }
+.game-header, .performer-selector, .phase-note, .hud, .action-buttons, .desktop-help { position: absolute; z-index: 1; }
+.game-header { top: max(0.8rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: start; gap: 1rem; pointer-events: auto; }
+.header-actions { display: flex; gap: 0.4rem; }
+.game-header h1 { margin: 0; font-size: clamp(1.1rem, 3vw, 1.6rem); }
+.eyebrow { margin: 0 0 0.15rem; color: #edbd55; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
+.reset-button, .performer-button, .hold-button { border: 1px solid #86b8b7; border-radius: 0.55rem; color: #f4f7f7; background: rgb(9 32 35 / 86%); padding: 0.45rem 0.7rem; touch-action: none; }
+.performer-selector { top: 4rem; left: max(1rem, env(safe-area-inset-left)); display: flex; gap: 0.25rem; pointer-events: auto; }
+.camera-presets { position: absolute; z-index: 1; top: 4rem; right: max(1rem, env(safe-area-inset-right)); display: flex; gap: 0.25rem; pointer-events: auto; }
+.performer-button { min-width: 2rem; padding: 0.3rem; }
+.performer-button--selected, .hold-button--held { color: #102528; background: #f5c453; border-color: #f5c453; }
+.phase-note { top: 6.8rem; left: max(1rem, env(safe-area-inset-left)); max-width: min(28rem, 62vw); margin: 0; padding: 0.5rem 0.65rem; border-radius: 0.45rem; background: rgb(9 32 35 / 78%); color: #d3e6e4; font-size: 0.75rem; }
+.hud-settings { position: absolute; z-index: 2; top: 3.7rem; right: max(1rem, env(safe-area-inset-right)); display: grid; gap: 0.45rem; width: min(17rem, 55vw); padding: 0.75rem; border-radius: 0.55rem; background: rgb(9 32 35 / 94%); pointer-events: auto; }
+.hud-settings label { display: grid; gap: 0.25rem; color: #d3e6e4; font-size: 0.8rem; }
+.layout-presets { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.hud-anchor { position: absolute; z-index: 1; transform: translateX(-50%); }
+.hud-anchor--editing { z-index: 3; outline: 2px dashed #f5c453; border-radius: 0.65rem; touch-action: none; cursor: move; }
+.hud { position: static; display: grid; justify-items: center; gap: 0.35rem; color: #d3e6e4; font-size: 0.72rem; pointer-events: auto; opacity: var(--hud-opacity); }
+.hud p { margin: 0; text-shadow: 0 1px 3px #000; }
+.joystick { position: relative; width: calc(8rem * var(--hud-size)); height: calc(8rem * var(--hud-size)); border-radius: 50%; border: 1px solid rgb(177 232 228 / 75%); background: rgb(10 38 42 / 68%); touch-action: none; user-select: none; }
+.joystick__ring, .joystick__dead-zone, .joystick__knob { position: absolute; left: 50%; top: 50%; border-radius: 50%; translate: -50% -50%; pointer-events: none; }
+.joystick__ring { inset: 10%; border: 1px dashed rgb(217 255 252 / 55%); }
+.joystick__dead-zone { width: 12%; aspect-ratio: 1; border: 1px solid #edbd55; }
+.joystick__knob { width: 34%; aspect-ratio: 1; background: rgb(237 189 85 / 90%); box-shadow: 0 0 0 2px rgb(10 38 42 / 70%); }
+.action-buttons { position: static; display: grid; gap: 0.5rem; pointer-events: auto; opacity: var(--hud-opacity); transform: scale(var(--hud-size)); transform-origin: top center; }
+.hold-button { min-width: 5.25rem; min-height: 2.8rem; font-weight: 700; }
+.desktop-help { bottom: 0.3rem; left: 50%; translate: -50%; margin: 0; color: rgb(233 249 248 / 78%); font-size: 0.68rem; white-space: nowrap; }
+.orientation-notice { display: none; }
+
+@media (orientation: portrait) {
+  .orientation-notice { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 0.5rem; padding: 2rem; background: rgb(9 32 35 / 96%); color: #f4f7f7; text-align: center; pointer-events: auto; }
+  .orientation-notice strong { font-size: 1.2rem; }
+  .orientation-notice span { color: #c2d1d5; }
+  .phase-note { display: none; }
+  .joystick { width: 6.5rem; height: 6.5rem; }
+  .performer-selector { top: 3.5rem; }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Dragon Dance Simulator",
+  "short_name": "Dragon Dance",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1b20",
+  "theme_color": "#0d1b20",
+  "description": "Local Dragon Dance Simulator practice. Online rooms require a connection."
+}
