@@ -362,8 +362,8 @@ describe('Phase 2 independent movement', () => {
   });
 
   it('blocks a walking lower-leg intersection but permits the same directed move with jump assistance', () => {
-    const arrangeObstacle = () => {
-      const world = createWorld();
+    const arrangeObstacle = (config = createConfig()) => {
+      const world = createWorld(config);
       const first = world.fabric.particles[70];
       const second = world.fabric.particles[71];
       if (first === undefined || second === undefined) throw new Error('Expected fabric segment.');
@@ -383,6 +383,11 @@ describe('Phase 2 independent movement', () => {
     expect(jumping.performers[0]!.rootPosition.z).toBeLessThan(rootBefore.z);
     expect(jumping.performers[0]!.rootPosition.y).toBeGreaterThan(0);
     expect(jumping.performers[0]!.grip.feasible).toBe(true);
+
+    const unassisted = arrangeObstacle(createConfig({ jumpAssistance: false }));
+    step(unassisted, [input(1, 1, { leftStick: { x: 0, y: 1 }, jump: true })]);
+    expect(unassisted.performers[0]!.rootPosition.z).toBe(rootBefore.z);
+    expect(unassisted.performers[0]!.rootPosition.y).toBeGreaterThan(0);
   });
 
   it('accepts simultaneous walking and stick manipulation without conflating root motion', () => {
