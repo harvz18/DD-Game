@@ -16,7 +16,7 @@ Current automated tests prove configuration validation/default preservation, fix
 | Reset, turning, stick-only drift | Seeded traces pass; every prohibited-operation root displacement is asserted at or below tolerance. |
 | Walking and pull | Connected passive-root and foot-resistance traces pass; calibration at length limit is pending. |
 | Passive grip, chain response, release | Gravity, external disturbance, active/passive, chain, and release traces pass; force/torque calibration is pending. |
-| Length, ground, collision, self-crossing | Pole/fabric length, ground, fabric/pole, particle, and segment regressions pass. Body/arm collision and valid/invalid directional jump cases remain unimplemented. |
+| Length, ground, collision, self-crossing | Pole/fabric length, ground, fabric/pole, particle, segment, and lower-leg clearance regressions pass. Arm collision is bounded but lacks a direct trace; torso/head collision and valid/invalid directional jump cases remain unimplemented. |
 | HUD and multi-touch | Settings/preset persistence tests pass. Playwright pointer tests plus Android Chrome and iOS Safari physical-device protocols remain unrun. |
 | Multiplayer | Node-adapter integration tests for validation, ownership, replay, reconnect, loss, jitter, and 9+1 clients. |
 
