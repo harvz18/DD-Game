@@ -19,6 +19,23 @@ const HAND_SEPARATION_METERS = 0.22;
 const MAX_HAND_REACH_METERS = 0.5;
 const UPPER_ARM_LENGTH_METERS = 0.3;
 const FOREARM_LENGTH_METERS = 0.3;
+// Prototype collision geometry for the V12-required performer clearance. It
+// remains deliberately conservative until calibrated character meshes and
+// device profiling are available.
+const TORSO_BOTTOM_HEIGHT_METERS = 0.12;
+// The default V12 forward-pole attachment path crosses the upper-torso
+// corridor and normal sag crosses a wider torso volume. This first pass
+// protects lower-leg clearance; a complete torso route needs a later
+// attachment-routing design rather than breaking reset poses or sag.
+const TORSO_TOP_HEIGHT_METERS = 0.36;
+const TORSO_COLLISION_RADIUS_METERS = 0.22;
+const ARM_COLLISION_RADIUS_METERS = 0.08;
+
+interface CollisionCapsule {
+  readonly start: Vec3;
+  readonly end: Vec3;
+  readonly radiusMeters: number;
+}
 
 function assertSeed(seed: number): void { if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) throw new Error('seed must be an unsigned 32-bit integer.'); }
 function assertFinite(value: number, name: string): void { if (!Number.isFinite(value)) throw new Error(`${name} must be finite.`); }
@@ -155,6 +172,46 @@ function closestPointsOnSegments(a: Vec3, b: Vec3, c: Vec3, d: Vec3): { readonly
   };
 }
 function isAnchorForPole(particleIndex: number, performerIndex: number): boolean { return particleIndex % 16 === 0 && particleIndex / 16 === performerIndex; }
+function performerCollisionCapsules(performer: PerformerState): readonly CollisionCapsule[] {
+  const torsoStart = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: performer.rootPosition.z };
+  const torsoEnd = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_TOP_HEIGHT_METERS, z: performer.rootPosition.z };
+  return [
+    { start: torsoStart, end: torsoEnd, radiusMeters: TORSO_COLLISION_RADIUS_METERS },
+    { start: performer.grip.leftShoulderPosition, end: performer.grip.leftElbowPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
+    { start: performer.grip.leftElbowPosition, end: performer.grip.leftHandPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
+    { start: performer.grip.rightShoulderPosition, end: performer.grip.rightElbowPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
+    { start: performer.grip.rightElbowPosition, end: performer.grip.rightHandPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS }
+  ];
+}
+function projectFabricSegmentsOutOfPerformerBodies(world: SimulationWorld, particles: FabricParticle[]): void {
+  for (let segmentIndex = 0; segmentIndex < particles.length - 1; segmentIndex += 1) {
+    const first = particles[segmentIndex]; const second = particles[segmentIndex + 1];
+    if (first === undefined || second === undefined) continue;
+    const firstDirection = { x: second.position.x - first.position.x, y: second.position.y - first.position.y, z: second.position.z - first.position.z };
+    world.performers.forEach((performer, performerIndex) => performerCollisionCapsules(performer).forEach((capsule, capsuleIndex) => {
+      // The two segments joined to an anchor must be allowed to leave that
+      // performer's hand/pole assembly.  Without this local exclusion, the
+      // attachment is interpreted as fabric tunnelling through its own arms
+      // and generates artificial passive-grip tension.  Torso contacts and
+      // every other performer/segment pairing remain collidable.
+      if (capsuleIndex > 0 && (isAnchorForPole(segmentIndex, performerIndex) || isAnchorForPole(segmentIndex + 1, performerIndex))) return;
+      const closest = closestPointsOnSegments(first.position, second.position, capsule.start, capsule.end);
+      const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
+      const distance = Math.hypot(offset.x, offset.y, offset.z);
+      const minimum = FABRIC_PARTICLE_RADIUS_METERS + capsule.radiusMeters;
+      if (distance >= minimum) return;
+      const capsuleDirection = { x: capsule.end.x - capsule.start.x, y: capsule.end.y - capsule.start.y, z: capsule.end.z - capsule.start.z };
+      const normal = segmentCollisionNormal(firstDirection, capsuleDirection, offset);
+      const firstWeight = segmentIndex % 16 === 0 ? 0 : 1 - closest.firstT;
+      const secondWeight = (segmentIndex + 1) % 16 === 0 ? 0 : closest.firstT;
+      const totalWeight = firstWeight + secondWeight;
+      if (totalWeight <= SEGMENT_EPSILON) return;
+      const correction = minimum - distance;
+      if (firstWeight > 0) first.position = { x: first.position.x + normal.x * correction * firstWeight / totalWeight, y: Math.max(0, first.position.y + normal.y * correction * firstWeight / totalWeight), z: first.position.z + normal.z * correction * firstWeight / totalWeight };
+      if (secondWeight > 0) second.position = { x: second.position.x + normal.x * correction * secondWeight / totalWeight, y: Math.max(0, second.position.y + normal.y * correction * secondWeight / totalWeight), z: second.position.z + normal.z * correction * secondWeight / totalWeight };
+    }));
+  }
+}
 function projectFabricSegmentsOutOfPoles(world: SimulationWorld, particles: FabricParticle[]): void {
   const minimum = FABRIC_PARTICLE_RADIUS_METERS + POLE_COLLISION_RADIUS_METERS;
   for (let segmentIndex = 0; segmentIndex < particles.length - 1; segmentIndex += 1) {
@@ -324,6 +381,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
         z: current.position.z + ((previous.position.z + next.position.z) / 2 - current.position.z) * correction
       };
     }
+    projectFabricSegmentsOutOfPerformerBodies(world, particles);
     projectFabricSegmentsOutOfPoles(world, particles);
     projectFabricSegmentsApart(particles);
     particles.forEach((particle, particleIndex) => {

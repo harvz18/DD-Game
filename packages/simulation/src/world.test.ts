@@ -318,6 +318,24 @@ describe('Phase 2 independent movement', () => {
     expect(world.performers.map((performer) => performer.rootPosition)).toEqual(rootsBefore);
   });
 
+  it('projects fabric segments out of torso capsules without moving a performer root', () => {
+    const world = createWorld();
+    const performer = world.performers[4]!;
+    const first = world.fabric.particles[70];
+    const second = world.fabric.particles[71];
+    if (first === undefined || second === undefined) throw new Error('Expected fabric segment.');
+    first.position = { x: -0.4, y: 0.22, z: performer.rootPosition.z };
+    second.position = { x: 0.4, y: 0.22, z: performer.rootPosition.z };
+    first.previousPosition = { ...first.position };
+    second.previousPosition = { ...second.position };
+    const rootBefore = { ...performer.rootPosition };
+    step(world, []);
+    const afterFirst = world.fabric.particles[70]!;
+    const afterSecond = world.fabric.particles[71]!;
+    expect(Math.abs((afterFirst.position.z + afterSecond.position.z) / 2 - rootBefore.z)).toBeGreaterThanOrEqual(0.25);
+    expect(world.performers[4]!.rootPosition).toEqual(rootBefore);
+  });
+
   it('accepts simultaneous walking and stick manipulation without conflating root motion', () => {
     const world = createWorld();
     step(world, [input(1, 1, { leftStick: { x: 0, y: 1 }, rightStick: { x: 1, y: 0 } })]);

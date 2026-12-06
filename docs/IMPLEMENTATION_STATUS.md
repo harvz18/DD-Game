@@ -12,6 +12,7 @@
 - The R3F practice renderer draws shared shoulder-to-elbow-to-hand lines from the simulation snapshot in a reusable buffer. It is a kinematic visualization only; no rendering code alters the simulation.
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
+- Fabric segments now also clear conservative lower-leg and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; lower-leg contacts and all other pairings remain active.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
 - A bounded 1.1 m simulation jump launches only from ground, retains pole/grip attachment, returns to the ground, and does not perform automatic crossings. Desktop Space sends a one-shot jump request.
 - Actual walking input can transmit fabric tension to a connected passive root; the bounded correction is unreachable without at least one walking input, so stick-only, turning, jumping, and external fabric disturbances cannot trigger root pulling. The optional foot-resistance setting demonstrably reduces this modeled pull.
@@ -24,13 +25,13 @@
 
 - Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
 - Segment/pole clearance and non-adjacent segment separation are partial collision coverage. They are not performer-body collision or a validated self-crossing implementation.
-- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. The new bounded two-segment elbow geometry removes a prerequisite, but body clearance still requires collision volumes and tuned exclusions rather than an arbitrary collision rule.
+- The current forward-pole reset geometry routes its attachment path through the upper-torso corridor. Lower-leg and arm clearance is covered, but torso/head collision needs an attachment-routing design and calibrated collision geometry; it is intentionally not hidden behind broad exclusions.
 - The solver has only deterministic unit-level evidence; numerical stability and target-device performance are unmeasured.
 
 ## Not implemented
 
 - Validated two-way pole/fabric force coupling and full anatomical joint limits/arm-body collision.
-- Complete fabric/body, pole/body, and performer/performer collision, plus production-quality directional self-crossing validation.
+- Complete fabric/torso-head, pole/body, and performer/performer collision, plus production-quality directional self-crossing validation.
 - Walking-tension calibration at the fabric length limit, including a validated foot-resistance model.
 - Browser interaction tests, real-device validation, measured mobile performance, and PWA install/offline validation.
 - Authoritative multiplayer listener/rooms, reconciliation, AI slot fill, persistence, Cloudflare integration, and deployment.
@@ -49,7 +50,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 41 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd test` - 42 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (321 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
