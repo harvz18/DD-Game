@@ -1,4 +1,5 @@
 import { createConfig, type DragonDanceConfig } from '@dragon-dance/config';
+import { analyticCollisionAdapter } from './collision.js';
 import { resolveLeftStick, resolveRightStick } from './controls.js';
 import { horizontalDistance, rotateLocalDirectionToWorld } from './math.js';
 import { FIXED_TIME_STEP_SECONDS, PERFORMER_COUNT, type FabricParticle, type FabricState, type PerformerInput, type PerformerState, type SimulationDiagnostics, type SimulationInputFrame, type SimulationSnapshot, type SimulationWorld, type Vec3 } from './types.js';
@@ -145,37 +146,6 @@ function clonePerformer(performer: PerformerState): PerformerState {
 }
 
 function cloneParticle(particle: FabricParticle): FabricParticle { return { position: { ...particle.position }, previousPosition: { ...particle.previousPosition } }; }
-function clamp01(value: number): number { return Math.max(0, Math.min(1, value)); }
-function closestPointsOnSegments(a: Vec3, b: Vec3, c: Vec3, d: Vec3): { readonly first: Vec3; readonly second: Vec3; readonly firstT: number; readonly secondT: number } {
-  const firstDirection = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
-  const secondDirection = { x: d.x - c.x, y: d.y - c.y, z: d.z - c.z };
-  const offset = { x: a.x - c.x, y: a.y - c.y, z: a.z - c.z };
-  const firstLengthSquared = firstDirection.x * firstDirection.x + firstDirection.y * firstDirection.y + firstDirection.z * firstDirection.z;
-  const secondLengthSquared = secondDirection.x * secondDirection.x + secondDirection.y * secondDirection.y + secondDirection.z * secondDirection.z;
-  const firstToSecondDot = firstDirection.x * secondDirection.x + firstDirection.y * secondDirection.y + firstDirection.z * secondDirection.z;
-  const firstOffsetDot = firstDirection.x * offset.x + firstDirection.y * offset.y + firstDirection.z * offset.z;
-  const secondOffsetDot = secondDirection.x * offset.x + secondDirection.y * offset.y + secondDirection.z * offset.z;
-  let firstT = 0;
-  let secondT = 0;
-  if (firstLengthSquared <= SEGMENT_EPSILON && secondLengthSquared > SEGMENT_EPSILON) {
-    secondT = clamp01(secondOffsetDot / secondLengthSquared);
-  } else if (firstLengthSquared > SEGMENT_EPSILON && secondLengthSquared <= SEGMENT_EPSILON) {
-    firstT = clamp01(-firstOffsetDot / firstLengthSquared);
-  } else if (firstLengthSquared > SEGMENT_EPSILON && secondLengthSquared > SEGMENT_EPSILON) {
-    const denominator = firstLengthSquared * secondLengthSquared - firstToSecondDot * firstToSecondDot;
-    firstT = denominator <= SEGMENT_EPSILON ? 0 : clamp01((firstToSecondDot * secondOffsetDot - firstOffsetDot * secondLengthSquared) / denominator);
-    const unclampedSecondT = (firstToSecondDot * firstT + secondOffsetDot) / secondLengthSquared;
-    if (unclampedSecondT < 0) { secondT = 0; firstT = clamp01(-firstOffsetDot / firstLengthSquared); }
-    else if (unclampedSecondT > 1) { secondT = 1; firstT = clamp01((firstToSecondDot - firstOffsetDot) / firstLengthSquared); }
-    else secondT = unclampedSecondT;
-  }
-  return {
-    first: { x: a.x + firstDirection.x * firstT, y: a.y + firstDirection.y * firstT, z: a.z + firstDirection.z * firstT },
-    second: { x: c.x + secondDirection.x * secondT, y: c.y + secondDirection.y * secondT, z: c.z + secondDirection.z * secondT },
-    firstT,
-    secondT
-  };
-}
 function isAnchorForPole(particleIndex: number, performerIndex: number): boolean { return particleIndex % 16 === 0 && particleIndex / 16 === performerIndex; }
 function performerCollisionCapsules(performer: PerformerState): readonly CollisionCapsule[] {
   const torsoStart = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: performer.rootPosition.z };
@@ -208,7 +178,7 @@ function rootCanAdvanceThroughFabric(world: SimulationWorld, performerId: number
     if (segmentIndex >= attachmentIndex - 16 && segmentIndex < attachmentIndex + 16) continue;
     const first = world.fabric.particles[segmentIndex]; const second = world.fabric.particles[segmentIndex + 1];
     if (first === undefined || second === undefined) continue;
-    const closest = closestPointsOnSegments(first.position, second.position, leg.start, leg.end);
+    const closest = analyticCollisionAdapter.closestPointsOnSegments(first.position, second.position, leg.start, leg.end);
     if (Math.hypot(closest.first.x - closest.second.x, closest.first.y - closest.second.y, closest.first.z - closest.second.z) < minimum - SEGMENT_EPSILON) return false;
   }
   return true;
@@ -225,13 +195,13 @@ function projectFabricSegmentsOutOfPerformerBodies(world: SimulationWorld, parti
       // and generates artificial passive-grip tension.  Torso contacts and
       // every other performer/segment pairing remain collidable.
       if (capsuleIndex > 0 && (isAnchorForPole(segmentIndex, performerIndex) || isAnchorForPole(segmentIndex + 1, performerIndex))) return;
-      const closest = closestPointsOnSegments(first.position, second.position, capsule.start, capsule.end);
+      const closest = analyticCollisionAdapter.closestPointsOnSegments(first.position, second.position, capsule.start, capsule.end);
       const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
       const distance = Math.hypot(offset.x, offset.y, offset.z);
       const minimum = FABRIC_PARTICLE_RADIUS_METERS + capsule.radiusMeters;
       if (distance >= minimum) return;
       const capsuleDirection = { x: capsule.end.x - capsule.start.x, y: capsule.end.y - capsule.start.y, z: capsule.end.z - capsule.start.z };
-      const normal = segmentCollisionNormal(firstDirection, capsuleDirection, offset);
+      const normal = analyticCollisionAdapter.separatingNormal(firstDirection, capsuleDirection, offset);
       const firstWeight = segmentIndex % 16 === 0 ? 0 : 1 - closest.firstT;
       const secondWeight = (segmentIndex + 1) % 16 === 0 ? 0 : closest.firstT;
       const totalWeight = firstWeight + secondWeight;
@@ -249,7 +219,7 @@ function projectFabricSegmentsOutOfPoles(world: SimulationWorld, particles: Fabr
     if (first === undefined || second === undefined) continue;
     world.performers.forEach((performer, performerIndex) => {
       if (isAnchorForPole(segmentIndex, performerIndex) || isAnchorForPole(segmentIndex + 1, performerIndex)) return;
-      const closest = closestPointsOnSegments(first.position, second.position, performer.pole.bottomPosition, performer.pole.topPosition);
+      const closest = analyticCollisionAdapter.closestPointsOnSegments(first.position, second.position, performer.pole.bottomPosition, performer.pole.topPosition);
       const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
       const distance = Math.hypot(offset.x, offset.y, offset.z);
       if (distance >= minimum) return;
@@ -263,27 +233,6 @@ function projectFabricSegmentsOutOfPoles(world: SimulationWorld, particles: Fabr
       if (secondWeight > 0) second.position = { x: second.position.x + normal.x * correction * secondWeight / totalWeight, y: Math.max(0, second.position.y + normal.y * correction * secondWeight / totalWeight), z: second.position.z + normal.z * correction * secondWeight / totalWeight };
     });
   }
-}
-function segmentCollisionNormal(firstDirection: Vec3, secondDirection: Vec3, offset: Vec3): Vec3 {
-  const offsetLength = Math.hypot(offset.x, offset.y, offset.z);
-  if (offsetLength > SEGMENT_EPSILON) return { x: offset.x / offsetLength, y: offset.y / offsetLength, z: offset.z / offsetLength };
-  const cross = {
-    x: firstDirection.y * secondDirection.z - firstDirection.z * secondDirection.y,
-    y: firstDirection.z * secondDirection.x - firstDirection.x * secondDirection.z,
-    z: firstDirection.x * secondDirection.y - firstDirection.y * secondDirection.x
-  };
-  const crossLength = Math.hypot(cross.x, cross.y, cross.z);
-  if (crossLength > SEGMENT_EPSILON) return { x: cross.x / crossLength, y: cross.y / crossLength, z: cross.z / crossLength };
-  const firstLength = Math.hypot(firstDirection.x, firstDirection.y, firstDirection.z);
-  if (firstLength <= SEGMENT_EPSILON) return { x: 1, y: 0, z: 0 };
-  const axis = Math.abs(firstDirection.x / firstLength) < 0.8 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-  const perpendicular = {
-    x: firstDirection.y * axis.z - firstDirection.z * axis.y,
-    y: firstDirection.z * axis.x - firstDirection.x * axis.z,
-    z: firstDirection.x * axis.y - firstDirection.y * axis.x
-  };
-  const perpendicularLength = Math.hypot(perpendicular.x, perpendicular.y, perpendicular.z) || 1;
-  return { x: perpendicular.x / perpendicularLength, y: perpendicular.y / perpendicularLength, z: perpendicular.z / perpendicularLength };
 }
 function fabricSegmentPairs(particles: readonly FabricParticle[]): ReadonlyArray<readonly [number, number]> {
   const buckets = new Map<string, number[]>();
@@ -351,13 +300,13 @@ function projectFabricSegmentsApart(particles: FabricParticle[]): void {
     const firstStart = particles[firstSegment]; const firstEnd = particles[firstSegment + 1];
     const secondStart = particles[secondSegment]; const secondEnd = particles[secondSegment + 1];
     if (firstStart === undefined || firstEnd === undefined || secondStart === undefined || secondEnd === undefined) return;
-      const closest = closestPointsOnSegments(firstStart.position, firstEnd.position, secondStart.position, secondEnd.position);
+      const closest = analyticCollisionAdapter.closestPointsOnSegments(firstStart.position, firstEnd.position, secondStart.position, secondEnd.position);
       const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
       const distance = Math.hypot(offset.x, offset.y, offset.z);
       if (distance >= minimum) return;
       const firstDirection = { x: firstEnd.position.x - firstStart.position.x, y: firstEnd.position.y - firstStart.position.y, z: firstEnd.position.z - firstStart.position.z };
       const secondDirection = { x: secondEnd.position.x - secondStart.position.x, y: secondEnd.position.y - secondStart.position.y, z: secondEnd.position.z - secondStart.position.z };
-      const normal = segmentCollisionNormal(firstDirection, secondDirection, offset);
+      const normal = analyticCollisionAdapter.separatingNormal(firstDirection, secondDirection, offset);
       const firstStartWeight = firstSegment % 16 === 0 ? 0 : 1 - closest.firstT;
       const firstEndWeight = (firstSegment + 1) % 16 === 0 ? 0 : closest.firstT;
       const secondStartWeight = secondSegment % 16 === 0 ? 0 : 1 - closest.secondT;
@@ -548,7 +497,7 @@ export function diagnostics(world: SimulationWorld): SimulationDiagnostics {
     const firstStart = world.fabric.particles[firstSegment]; const firstEnd = world.fabric.particles[firstSegment + 1];
     const secondStart = world.fabric.particles[secondSegment]; const secondEnd = world.fabric.particles[secondSegment + 1];
     if (firstStart === undefined || firstEnd === undefined || secondStart === undefined || secondEnd === undefined) return;
-    const closest = closestPointsOnSegments(firstStart.position, firstEnd.position, secondStart.position, secondEnd.position);
+    const closest = analyticCollisionAdapter.closestPointsOnSegments(firstStart.position, firstEnd.position, secondStart.position, secondEnd.position);
     if (Math.hypot(closest.first.x - closest.second.x, closest.first.y - closest.second.y, closest.first.z - closest.second.z) < FABRIC_PARTICLE_RADIUS_METERS * 2 - 1e-6) fabricSegmentSelfCollisionContacts += 1;
   });
   const maxFabricBendDeviationMeters = world.fabric.particles.reduce((maximum, particle, index, all) => {

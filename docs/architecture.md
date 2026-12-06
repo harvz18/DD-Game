@@ -22,7 +22,7 @@ packages/config (V12 defaults and validation) -> no project package
 
 ## Future adapters
 
-Collision remains simulation-owned. Rapier WASM is not selected for authoritative use until browser and Node/server compatibility, cost, tick budget, and determinism tolerance are measured. Cloudflare Durable Objects remain a candidate, not a provisioned dependency.
+Collision remains simulation-owned. Segment closest-point and separating-normal queries pass through a pure analytic adapter today; a Rapier WASM adapter must satisfy the same contract before browser and Node/server compatibility, cost, tick budget, and determinism tolerance are measured. Rapier is not selected for authoritative use. Cloudflare Durable Objects remain a candidate, not a provisioned dependency.
 
 ## V12 reset decision
 

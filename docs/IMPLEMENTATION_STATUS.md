@@ -12,6 +12,7 @@
 - The R3F practice renderer draws shared shoulder-to-elbow-to-hand lines from the simulation snapshot in a reusable buffer. It is a kinematic visualization only; no rendering code alters the simulation.
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state. Diagnostics now report maximum per-edge and per-span length error against the configured target lengths.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
+- The simulation now routes segment closest-point and separating-normal queries through a pure analytic collision adapter. It preserves current deterministic behavior and supplies a contract for a future Rapier adapter; no WASM backend has been selected or claimed as validated.
 - Fabric segments now also clear conservative lower-leg and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; lower-leg contacts and all other pairings remain active.
 - A fixed-step lower-leg crossing gate blocks player-directed walking into non-adjacent fabric without moving the root. An explicit assisted jump permits that same directed move while retaining a feasible grip; it is a partial crossing rule, not an automatic formation or complete crossing solver.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
@@ -52,7 +53,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 45 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, ratio-preserving configurable pole geometry, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd test` - 47 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes analytic collision-adapter contracts, walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, ratio-preserving configurable pole geometry, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 

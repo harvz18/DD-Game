@@ -1,6 +1,7 @@
 export { createWorld, diagnostics, restore, snapshot, step } from './world.js';
 export { resolveLeftStick, resolveRightStick, type LeftStickResolution } from './controls.js';
 export { rotateLocalDirectionToWorld } from './math.js';
+export { analyticCollisionAdapter, type CollisionAdapter, type ClosestSegmentPoints } from './collision.js';
 export {
   FIXED_TIME_STEP_SECONDS,
   PERFORMER_COUNT,
