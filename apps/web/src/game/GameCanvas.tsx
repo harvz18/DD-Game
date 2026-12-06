@@ -69,6 +69,8 @@ function Runtime(): JSX.Element {
   const localDirection = useMemo(() => new THREE.Vector3(), []);
   const fabricPositions = useMemo(() => new Float32Array(129 * 3), []);
   const fabricAttribute = useMemo(() => new THREE.BufferAttribute(fabricPositions, 3), [fabricPositions]);
+  const armPositions = useMemo(() => new Float32Array(9 * 2 * 2 * 3), []);
+  const armAttribute = useMemo(() => new THREE.BufferAttribute(armPositions, 3), [armPositions]);
 
   useFrame((_state, rawDelta) => {
     if (handledResetGeneration.current !== resetGeneration) {
@@ -110,6 +112,16 @@ function Runtime(): JSX.Element {
         localDirection.set(performer.stickDirectionLocal.x, performer.stickDirectionLocal.y, performer.stickDirectionLocal.z);
         stick.quaternion.setFromUnitVectors(forwardAxis, localDirection);
       }
+      const armOffset = index * 12;
+      const contacts = [
+        performer.grip.leftShoulderPosition, performer.grip.leftHandPosition,
+        performer.grip.rightShoulderPosition, performer.grip.rightHandPosition
+      ];
+      contacts.forEach((contact, contactIndex) => {
+        armPositions[armOffset + contactIndex * 3] = contact.x;
+        armPositions[armOffset + contactIndex * 3 + 1] = contact.y;
+        armPositions[armOffset + contactIndex * 3 + 2] = contact.z;
+      });
     });
     worldRef.current.fabric.particles.forEach((particle, index) => {
       fabricPositions[index * 3] = particle.position.x;
@@ -117,6 +129,7 @@ function Runtime(): JSX.Element {
       fabricPositions[index * 3 + 2] = particle.position.z;
     });
     fabricAttribute.needsUpdate = true;
+    armAttribute.needsUpdate = true;
   });
 
   return (
@@ -135,6 +148,12 @@ function Runtime(): JSX.Element {
         </bufferGeometry>
         <lineBasicMaterial color="#f5c453" linewidth={2} />
       </line>
+      <lineSegments>
+        <bufferGeometry>
+          <primitive attach="attributes-position" object={armAttribute} />
+        </bufferGeometry>
+        <lineBasicMaterial color="#f0c7a5" />
+      </lineSegments>
       {Array.from({ length: 9 }, (_, index) => (
         <Performer
           key={index + 1}
