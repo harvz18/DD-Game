@@ -13,6 +13,7 @@
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
 - Fabric segments now also clear conservative lower-leg and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; lower-leg contacts and all other pairings remain active.
+- A fixed-step lower-leg crossing gate blocks player-directed walking into non-adjacent fabric without moving the root. An explicit assisted jump permits that same directed move while retaining a feasible grip; it is a partial crossing rule, not an automatic formation or complete crossing solver.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
 - A bounded 1.1 m simulation jump launches only from ground, retains pole/grip attachment, returns to the ground, and does not perform automatic crossings. Desktop Space sends a one-shot jump request.
 - Actual walking input can transmit fabric tension to a connected passive root; the bounded correction is unreachable without at least one walking input, so stick-only, turning, jumping, and external fabric disturbances cannot trigger root pulling. The optional foot-resistance setting demonstrably reduces this modeled pull.
@@ -43,15 +44,15 @@
 - Git history is established and synchronized with the configured `origin` remote after each validated implementation increment.
 - The current Vite bundle is about 1.15 MB before gzip (about 315 KB gzip) because it includes Three/R3F. It builds successfully but needs measured loading/device profiling and bundle optimization.
 - Browser smoke interaction remains unrun: a 2026-12-04 recheck found the browser access host unavailable. This is not browser or device evidence.
-- Jump is a bounded vertical primitive only. Directional self-crossing clearance, leg/body collision checks, and hand-reach validation remain pending.
+- Jump is a bounded vertical primitive with lower-leg crossing clearance. Complete directional self-crossing, torso/head collision checks, and hand-reach validation remain pending.
 - HUD repositioning, layout presets, orientation behavior, and camera controls are not browser/device validated. The manifest deliberately has no app icons.
 
 ## Verification (2026-12-07)
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 42 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
-- Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (321 KB gzip) chunk-size warning.
+- Passed: `npm.cmd test` - 43 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
 ## Next phase

@@ -90,7 +90,7 @@ function PracticeControls(): JSX.Element {
         {(['elevated', 'overhead', 'low'] as const).map((preset) => <button type="button" key={preset} className={cameraPreset === preset ? 'performer-button performer-button--selected' : 'performer-button'} onClick={() => setCameraPreset(preset)}>{preset}</button>)}
       </section>
       <aside className="phase-note" aria-label="Current phase limitation">
-        <strong>Local mechanics:</strong> fabric, lower-leg/arm clearance, and walking-tension work are partial. Torso/head clearance and directional self-crossing remain unimplemented.
+        <strong>Local mechanics:</strong> fabric, lower-leg/arm clearance, assisted crossing, and walking-tension work are partial. Torso/head clearance and full directional self-crossing remain unimplemented.
       </aside>
       <DraggableHud editing={hudEditMode} position={hudSettings.positions.left} onPositionChange={(position) => setHudSettings({ positions: { ...hudSettings.positions, left: position } })}>
       <div className="hud" style={hudStyle}>

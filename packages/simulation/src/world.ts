@@ -183,6 +183,31 @@ function performerCollisionCapsules(performer: PerformerState): readonly Collisi
     { start: performer.grip.rightElbowPosition, end: performer.grip.rightHandPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS }
   ];
 }
+function lowerLegCapsuleAt(rootPosition: Vec3): CollisionCapsule {
+  return {
+    start: { x: rootPosition.x, y: rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: rootPosition.z },
+    end: { x: rootPosition.x, y: rootPosition.y + TORSO_TOP_HEIGHT_METERS, z: rootPosition.z },
+    radiusMeters: TORSO_COLLISION_RADIUS_METERS
+  };
+}
+function rootCanAdvanceThroughFabric(world: SimulationWorld, performerId: number, rootPosition: Vec3, jumpClearsObstacle: boolean): boolean {
+  if (jumpClearsObstacle) return true;
+  const leg = lowerLegCapsuleAt(rootPosition);
+  const minimum = leg.radiusMeters + FABRIC_PARTICLE_RADIUS_METERS;
+  const attachmentIndex = (performerId - 1) * 16;
+  for (let segmentIndex = 0; segmentIndex < world.fabric.particles.length - 1; segmentIndex += 1) {
+    // The span on either side of this walker's own anchor is its supported
+    // attachment fabric, not a crossing obstacle during ordinary tension
+    // walking. Distant own sections and every other performer section remain
+    // tested.  Each V12 span has sixteen fabric segments.
+    if (segmentIndex >= attachmentIndex - 16 && segmentIndex < attachmentIndex + 16) continue;
+    const first = world.fabric.particles[segmentIndex]; const second = world.fabric.particles[segmentIndex + 1];
+    if (first === undefined || second === undefined) continue;
+    const closest = closestPointsOnSegments(first.position, second.position, leg.start, leg.end);
+    if (Math.hypot(closest.first.x - closest.second.x, closest.first.y - closest.second.y, closest.first.z - closest.second.z) < minimum - SEGMENT_EPSILON) return false;
+  }
+  return true;
+}
 function projectFabricSegmentsOutOfPerformerBodies(world: SimulationWorld, particles: FabricParticle[]): void {
   for (let segmentIndex = 0; segmentIndex < particles.length - 1; segmentIndex += 1) {
     const first = particles[segmentIndex]; const second = particles[segmentIndex + 1];
@@ -457,7 +482,9 @@ function applyInput(world: SimulationWorld, frame: SimulationInputFrame, dt: num
   const left = resolveLeftStick(frame.leftStick, world.config, frame.run, frame.crouch);
   const facingRadians = left.facingRadians ?? performer.facingRadians;
   const requestedStickDirectionLocal = frame.rightStick === undefined ? performer.stickDirectionLocal : resolveRightStick(frame.rightStick);
-  const rootPosition = left.movementMode === 'walking' ? { x: before.x + Math.sin(facingRadians) * left.speedMetersPerSecond * dt, y: before.y, z: before.z + Math.cos(facingRadians) * left.speedMetersPerSecond * dt } : before;
+  const requestedRootPosition = left.movementMode === 'walking' ? { x: before.x + Math.sin(facingRadians) * left.speedMetersPerSecond * dt, y: before.y, z: before.z + Math.cos(facingRadians) * left.speedMetersPerSecond * dt } : before;
+  const jumpClearsObstacle = world.config.jumpAssistance && (frame.jump === true || performer.verticalVelocityMetersPerSecond > 0 || before.y >= TORSO_TOP_HEIGHT_METERS);
+  const rootPosition = left.movementMode === 'walking' && !rootCanAdvanceThroughFabric(world, performer.id, requestedRootPosition, jumpClearsObstacle) ? before : requestedRootPosition;
   const verticalVelocityMetersPerSecond = frame.jump === true && rootPosition.y <= 0 && performer.verticalVelocityMetersPerSecond <= 0
     ? Math.sqrt(2 * world.config.gravityMetersPerSecondSquared * world.config.jumpHeightMeters)
     : performer.verticalVelocityMetersPerSecond;

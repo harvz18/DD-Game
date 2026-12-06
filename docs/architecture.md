@@ -15,7 +15,7 @@ packages/config (V12 defaults and validation) -> no project package
 ## Current contracts
 
 - `config`: V12 defaults use explicit SI-unit names and a version marker. Parsing rejects non-finite values and documented bounds violations.
-- `simulation`: fixed `1/120 s` steps, seeded state, explicit input frames, serializable snapshots, restore, and diagnostics. It implements independent roots, hybrid left-stick turning/walking, held right-stick hemisphere targets, fixed poles, preliminary fabric dynamics, bounded passive reactions, fabric/pole and bounded lower-leg/arm collision, and a bounded jump. It is not yet a full physical solver.
+- `simulation`: fixed `1/120 s` steps, seeded state, explicit input frames, serializable snapshots, restore, and diagnostics. It implements independent roots, hybrid left-stick turning/walking, held right-stick hemisphere targets, fixed poles, preliminary fabric dynamics, bounded passive reactions, fabric/pole and bounded lower-leg/arm collision, plus a bounded jump-assisted lower-leg crossing gate. It is not yet a full physical solver.
 - `protocol`: versioned transport envelopes only. It owns no server sockets and does not authorize client transforms.
 - `web`: React/Vite with a WebGL2 capability gate, real R3F practice scene, fixed camera presets, local performer selection, Pointer Event joysticks, local HUD settings, and desktop input. Zustand contains UI/input state only.
 - `server`: authority boundary only; there is no listener, room, persistence, or Cloudflare adapter.
