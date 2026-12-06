@@ -114,6 +114,16 @@ describe('Phase 2 independent movement', () => {
     expect(diagnostics(world).maxPoleLengthErrorMeters).toBeLessThanOrEqual(1e-5);
   });
 
+  it('preserves the V12 above/below-grip ratio when a validated pole length is configured', () => {
+    const world = createWorld(createConfig({ poleLengthMeters: 2 }));
+    const pole = world.performers[0]!.pole;
+    const aboveGrip = Math.hypot(pole.topPosition.x - pole.gripPosition.x, pole.topPosition.y - pole.gripPosition.y, pole.topPosition.z - pole.gripPosition.z);
+    const belowGrip = Math.hypot(pole.bottomPosition.x - pole.gripPosition.x, pole.bottomPosition.y - pole.gripPosition.y, pole.bottomPosition.z - pole.gripPosition.z);
+    expect(aboveGrip).toBeCloseTo(2 * 1.32 / 1.64, 6);
+    expect(belowGrip).toBeCloseTo(2 * 0.32 / 1.64, 6);
+    expect(diagnostics(world).maxPoleLengthErrorMeters).toBeLessThanOrEqual(1e-5);
+  });
+
   it('keeps 129 fabric particles near their edge rest length while unsupported fabric sags', () => {
     const world = createWorld();
     const initialY = snapshot(world).fabric.particles[8]?.position.y ?? 0;

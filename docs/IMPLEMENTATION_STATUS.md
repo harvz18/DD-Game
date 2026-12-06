@@ -7,7 +7,7 @@
 - The browser shell has a WebGL2 unsupported-device screen, a real R3F practice scene, independent Pointer Event joysticks, desktop input, performer selection, and a fixed elevated camera.
 - Nine independent performer roots reset in the owner-approved formation: performer 1 leads and performers 2-9 face the head.
 - The 120 Hz simulation implements camera-relative left hybrid input (6% dead zone; 6-40% turn-only; proportional walking, running, and crouching above it), a held right-stick hemisphere target, and simultaneous input with zero root displacement from stick-only or turn-only operations.
-- Fixed 1.64 m poles preserve the 1.32 m upper and 0.32 m lower segments about the grip, serialize their poses, and restrict infeasible downward targets without moving roots.
+- Fixed default 1.64 m poles preserve the V12 1.32 m upper and 0.32 m lower split about the grip, serialize their poses, and restrict infeasible downward targets without moving roots. A validated `poleLengthMeters` override now preserves that approved above/below-grip ratio rather than being ignored by the solver.
 - Each performer now has serializable two-hand grip kinematics: shoulder anchors, deterministic elbows, and separated hand contacts derive from the fixed pole. The geometric solver preserves two 0.30 m arm segments per arm; a 0.50 m reach envelope deterministically clamps an unreachable stick target toward the last feasible pole pose, then holds that actual pose on release without root movement.
 - The R3F practice renderer draws shared shoulder-to-elbow-to-hand lines from the simulation snapshot in a reusable buffer. It is a kinematic visualization only; no rendering code alters the simulation.
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
@@ -52,7 +52,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 44 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd test` - 45 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, ratio-preserving configurable pole geometry, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
