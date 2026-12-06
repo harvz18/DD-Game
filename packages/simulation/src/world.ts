@@ -529,6 +529,15 @@ export function restore(snapshotToRestore: SimulationSnapshot): SimulationWorld 
 export function diagnostics(world: SimulationWorld): SimulationDiagnostics {
   const maxPoleLengthErrorMeters = world.performers.reduce((maximum, performer) => Math.max(maximum, Math.abs(Math.hypot(performer.pole.topPosition.x - performer.pole.bottomPosition.x, performer.pole.topPosition.y - performer.pole.bottomPosition.y, performer.pole.topPosition.z - performer.pole.bottomPosition.z) - world.config.poleLengthMeters)), 0);
   const maxFabricEdgeErrorMeters = world.fabric.particles.reduce((maximum, particle, index, all) => index === 0 ? maximum : Math.max(maximum, Math.abs(Math.hypot(particle.position.x - (all[index - 1]?.position.x ?? 0), particle.position.y - (all[index - 1]?.position.y ?? 0), particle.position.z - (all[index - 1]?.position.z ?? 0)) - world.fabric.restEdgeLengthMeters)), 0);
+  const maxFabricSpanErrorMeters = Array.from({ length: PERFORMER_COUNT - 1 }, (_, span) => {
+    let measuredLengthMeters = 0;
+    const firstEdge = span * 16;
+    for (let edge = firstEdge; edge < firstEdge + 16; edge += 1) {
+      const first = world.fabric.particles[edge]; const second = world.fabric.particles[edge + 1];
+      if (first !== undefined && second !== undefined) measuredLengthMeters += Math.hypot(second.position.x - first.position.x, second.position.y - first.position.y, second.position.z - first.position.z);
+    }
+    return Math.abs(measuredLengthMeters - world.config.spanLengthMeters);
+  }).reduce((maximum, errorMeters) => Math.max(maximum, errorMeters), 0);
   let fabricSelfCollisionContacts = 0;
   fabricParticlePairs(world.fabric.particles).forEach(([first, second]) => {
     const a = world.fabric.particles[first]; const b = world.fabric.particles[second];
@@ -549,5 +558,5 @@ export function diagnostics(world: SimulationWorld): SimulationDiagnostics {
   }, 0);
   const passivePoleResponseCount = world.fabric.anchorReactions.filter((reaction, index) => !world.activeStickPerformerIds.has(index + 1) && Math.hypot(reaction.x, reaction.y, reaction.z) > world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER).length;
   const maxAnchorConstraintCorrectionMeters = world.fabric.anchorReactions.reduce((maximum, reaction) => Math.max(maximum, Math.hypot(reaction.x, reaction.y, reaction.z)), 0);
-  return { tick: world.tick, droppedInputFrames: world.droppedInputFrames, rootDisplacements: world.rootDisplacements, maxPoleLengthErrorMeters, maxFabricEdgeErrorMeters, fabricSelfCollisionContacts, fabricSegmentSelfCollisionContacts, maxFabricBendDeviationMeters, maxAnchorConstraintCorrectionMeters, passivePoleResponseCount, implementedMechanics: ['independent-root-movement', 'left-hybrid-joystick', 'right-hemisphere-target', 'fixed-pole-and-grip', 'xpbd-style-fabric', 'bending-constraint', 'particle-self-separation', 'segment-self-separation', 'passive-pole-reaction'] };
+  return { tick: world.tick, droppedInputFrames: world.droppedInputFrames, rootDisplacements: world.rootDisplacements, maxPoleLengthErrorMeters, maxFabricEdgeErrorMeters, maxFabricSpanErrorMeters, fabricSelfCollisionContacts, fabricSegmentSelfCollisionContacts, maxFabricBendDeviationMeters, maxAnchorConstraintCorrectionMeters, passivePoleResponseCount, implementedMechanics: ['independent-root-movement', 'left-hybrid-joystick', 'right-hemisphere-target', 'fixed-pole-and-grip', 'xpbd-style-fabric', 'bending-constraint', 'particle-self-separation', 'segment-self-separation', 'passive-pole-reaction'] };
 }

@@ -7,7 +7,7 @@
 - `npm test`: simulation import-boundary check and Vitest unit tests.
 - `npm run build`: production Vite build for the browser shell.
 
-Current automated tests prove configuration validation/default preservation, fixed-step contract behavior, serializable snapshot restoration, replay equality within this runtime, reset formation, left-stick zone boundaries, turn/stick zero root drift, proportional walking, walking-transmitted pull and foot-resistance reduction, right-hemisphere limits, release hold, simultaneous walk/stick input, fixed and ratio-preserving configurable pole geometry, particle and non-adjacent segment separation, fabric/pole clearance, passive grip traces including the reactive-sticks toggle, bounded jumping, HUD layout persistence, import boundaries, and WebGL2 capability detection. They are deterministic regression evidence, not real-world physics or device validation.
+Current automated tests prove configuration validation/default preservation, fixed-step contract behavior, serializable snapshot restoration, replay equality within this runtime, reset formation, left-stick zone boundaries, turn/stick zero root drift, proportional walking, walking-transmitted pull and foot-resistance reduction, right-hemisphere limits, release hold, simultaneous walk/stick input, fixed and ratio-preserving configurable pole geometry, per-edge and per-span fabric-length diagnostics, particle and non-adjacent segment separation, fabric/pole clearance, passive grip traces including the reactive-sticks toggle, bounded jumping, HUD layout persistence, import boundaries, and WebGL2 capability detection. They are deterministic regression evidence, not real-world physics or device validation.
 
 ## Later acceptance mapping
 

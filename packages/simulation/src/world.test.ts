@@ -132,6 +132,7 @@ describe('Phase 2 independent movement', () => {
     expect(fabric.particles).toHaveLength(129);
     expect(fabric.particles[8]?.position.y ?? 0).toBeLessThan(initialY);
     expect(diagnostics(world).maxFabricEdgeErrorMeters).toBeLessThan(0.02);
+    expect(Number.isFinite(diagnostics(world).maxFabricSpanErrorMeters)).toBe(true);
   });
 
   it('separates non-adjacent fabric particles without moving performer roots', () => {

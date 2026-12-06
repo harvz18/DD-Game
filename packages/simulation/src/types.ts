@@ -87,6 +87,7 @@ export interface SimulationDiagnostics {
   readonly rootDisplacements: readonly RootDisplacementDiagnostic[];
   readonly maxPoleLengthErrorMeters: number;
   readonly maxFabricEdgeErrorMeters: number;
+  readonly maxFabricSpanErrorMeters: number;
   readonly fabricSelfCollisionContacts: number;
   readonly fabricSegmentSelfCollisionContacts: number;
   readonly maxFabricBendDeviationMeters: number;
