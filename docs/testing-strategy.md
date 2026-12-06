@@ -22,3 +22,7 @@ Current automated tests prove configuration validation/default preservation, fix
 
 Performance evidence will report p50/p95 simulation and render timings, dropped steps, memory, bandwidth, browser/device/version, and scenario. No physical-device or performance claim is valid until measured.
 
+## Current environment blocker
+
+On 2026-12-07, the local Vite server started at `http://localhost:5173`, but the available browser automation host could not connect. Browser interaction and real-device test evidence therefore remain uncollected; this does not imply a browser test pass or failure.
+

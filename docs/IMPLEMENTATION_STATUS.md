@@ -44,7 +44,7 @@
 - No actual mobile-device test has occurred. The application must not be described as mobile-ready beyond its architecture.
 - Git history is established and synchronized with the configured `origin` remote after each validated implementation increment.
 - The current Vite bundle is about 1.15 MB before gzip (about 315 KB gzip) because it includes Three/R3F. It builds successfully but needs measured loading/device profiling and bundle optimization.
-- Browser smoke interaction remains unrun: a 2026-12-04 recheck found the browser access host unavailable. This is not browser or device evidence.
+- Browser smoke interaction remains unrun: a 2026-12-07 recheck started Vite successfully at `http://localhost:5173`, but the browser access host was unavailable. This is not browser or device evidence.
 - Jump is a bounded vertical primitive with lower-leg crossing clearance. Complete directional self-crossing, torso/head collision checks, and hand-reach validation remain pending.
 - HUD repositioning, layout presets, orientation behavior, and camera controls are not browser/device validated. The manifest deliberately has no app icons.
 
