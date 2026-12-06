@@ -436,6 +436,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
     });
   }
   world.performers = world.performers.map((performer, index) => {
+    if (!world.config.reactiveSticks) return performer;
     if (world.activeStickPerformerIds.has(performer.id)) return performer;
     if (gripAtReachLimit(performer.grip)) return performer;
     const reaction = world.fabric.anchorReactions[index] ?? { x: 0, y: 0, z: 0 };
@@ -542,5 +543,6 @@ export function diagnostics(world: SimulationWorld): SimulationDiagnostics {
     return previous === undefined || next === undefined ? maximum : Math.max(maximum, Math.hypot(particle.position.x - (previous.position.x + next.position.x) / 2, particle.position.y - (previous.position.y + next.position.y) / 2, particle.position.z - (previous.position.z + next.position.z) / 2));
   }, 0);
   const passivePoleResponseCount = world.fabric.anchorReactions.filter((reaction, index) => !world.activeStickPerformerIds.has(index + 1) && Math.hypot(reaction.x, reaction.y, reaction.z) > world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER).length;
-  return { tick: world.tick, droppedInputFrames: world.droppedInputFrames, rootDisplacements: world.rootDisplacements, maxPoleLengthErrorMeters, maxFabricEdgeErrorMeters, fabricSelfCollisionContacts, fabricSegmentSelfCollisionContacts, maxFabricBendDeviationMeters, passivePoleResponseCount, implementedMechanics: ['independent-root-movement', 'left-hybrid-joystick', 'right-hemisphere-target', 'fixed-pole-and-grip', 'xpbd-style-fabric', 'bending-constraint', 'particle-self-separation', 'segment-self-separation', 'passive-pole-reaction'] };
+  const maxAnchorConstraintCorrectionMeters = world.fabric.anchorReactions.reduce((maximum, reaction) => Math.max(maximum, Math.hypot(reaction.x, reaction.y, reaction.z)), 0);
+  return { tick: world.tick, droppedInputFrames: world.droppedInputFrames, rootDisplacements: world.rootDisplacements, maxPoleLengthErrorMeters, maxFabricEdgeErrorMeters, fabricSelfCollisionContacts, fabricSegmentSelfCollisionContacts, maxFabricBendDeviationMeters, maxAnchorConstraintCorrectionMeters, passivePoleResponseCount, implementedMechanics: ['independent-root-movement', 'left-hybrid-joystick', 'right-hemisphere-target', 'fixed-pole-and-grip', 'xpbd-style-fabric', 'bending-constraint', 'particle-self-separation', 'segment-self-separation', 'passive-pole-reaction'] };
 }

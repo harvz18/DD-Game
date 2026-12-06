@@ -15,6 +15,7 @@
 - Fabric segments now also clear conservative lower-leg and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; lower-leg contacts and all other pairings remain active.
 - A fixed-step lower-leg crossing gate blocks player-directed walking into non-adjacent fabric without moving the root. An explicit assisted jump permits that same directed move while retaining a feasible grip; it is a partial crossing rule, not an automatic formation or complete crossing solver.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
+- The V12 `reactiveSticks` toggle now disables only passive fabric-driven pole response while retaining the measured anchor constraint corrections in diagnostics. Those corrections are reported in meters, not mislabeled as calibrated force.
 - A bounded 1.1 m simulation jump launches only from ground, retains pole/grip attachment, returns to the ground, and does not perform automatic crossings. Desktop Space sends a one-shot jump request.
 - Actual walking input can transmit fabric tension to a connected passive root; the bounded correction is unreachable without at least one walking input, so stick-only, turning, jumping, and external fabric disturbances cannot trigger root pulling. The optional foot-resistance setting demonstrably reduces this modeled pull.
 - HUD settings are versioned and persisted locally: documented size/opacity bounds, defaults restoration, drag-edit mode, and 2-, 3-, and 4-finger layout presets. Manual drag changes the layout to custom rather than overwriting a preset; existing v1 manual layouts migrate into preserved v2 custom layouts.
@@ -51,7 +52,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 43 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd test` - 44 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 

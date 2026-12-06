@@ -173,6 +173,19 @@ describe('Phase 2 independent movement', () => {
     const performer = world.performers[0]!;
     expect(performer.rootPosition).toEqual(rootBefore);
     expect(performer.pole.directionWorld).not.toEqual(directionBefore);
+    expect(diagnostics(world).maxAnchorConstraintCorrectionMeters).toBeGreaterThan(0);
+  });
+
+  it('honors the reactive-sticks toggle by holding a passive pole after an external fabric disturbance', () => {
+    const world = createWorld(createConfig({ reactiveSticks: false }));
+    const directionBefore = { ...world.performers[0]!.pole.directionWorld };
+    const disturbed = world.fabric.particles[1];
+    if (disturbed === undefined) throw new Error('Expected anchored fabric neighbor.');
+    disturbed.position = { ...disturbed.position, x: disturbed.position.x + 1 };
+    disturbed.previousPosition = { ...disturbed.position };
+    step(world, []);
+    expect(world.performers[0]!.pole.directionWorld).toEqual(directionBefore);
+    expect(diagnostics(world).passivePoleResponseCount).toBeGreaterThan(0);
   });
 
   it('keeps an active right-stick pole target authoritative during the same disturbance', () => {

@@ -90,6 +90,8 @@ export interface SimulationDiagnostics {
   readonly fabricSelfCollisionContacts: number;
   readonly fabricSegmentSelfCollisionContacts: number;
   readonly maxFabricBendDeviationMeters: number;
+  /** Largest accumulated anchor length-constraint correction in the latest tick, in meters. */
+  readonly maxAnchorConstraintCorrectionMeters: number;
   readonly passivePoleResponseCount: number;
   readonly implementedMechanics: readonly string[];
 }
