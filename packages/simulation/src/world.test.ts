@@ -257,6 +257,20 @@ describe('Phase 2 independent movement', () => {
     expect(performer.pole.bottomPosition.y).toBeGreaterThanOrEqual(-1e-9);
   });
 
+  it('clamps an unreachable two-hand pole target and holds the actual feasible pose on release', () => {
+    const world = createWorld();
+    const rootBefore = { ...world.performers[0]!.rootPosition };
+    step(world, [input(1, 1, { rightStick: { x: 0, y: -1 } })]);
+    const clamped = world.performers[0]!;
+    expect(clamped.rootPosition).toEqual(rootBefore);
+    expect(clamped.grip.feasible).toBe(true);
+    expect(clamped.stickDirectionLocal.y).toBeLessThan(0.999);
+    const heldDirection = { ...clamped.stickDirectionLocal };
+    step(world, []);
+    expect(world.performers[0]!.stickDirectionLocal).toEqual(heldDirection);
+    expect(world.performers[0]!.grip.feasible).toBe(true);
+  });
+
   it('projects fabric particles out of fixed pole capsules without moving roots', () => {
     const world = createWorld();
     const particle = world.fabric.particles[1];

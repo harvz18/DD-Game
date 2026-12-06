@@ -16,7 +16,7 @@ const ROOT_PULL_RESPONSE_PER_TICK_METERS = 0.012;
 const SHOULDER_HEIGHT_METERS = 1.35;
 const SHOULDER_HALF_WIDTH_METERS = 0.23;
 const HAND_SEPARATION_METERS = 0.22;
-const MAX_HAND_REACH_METERS = 0.78;
+const MAX_HAND_REACH_METERS = 0.5;
 
 function assertSeed(seed: number): void { if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) throw new Error('seed must be an unsigned 32-bit integer.'); }
 function assertFinite(value: number, name: string): void { if (!Number.isFinite(value)) throw new Error(`${name} must be finite.`); }
@@ -52,6 +52,40 @@ function gripFor(rootPosition: Vec3, facingRadians: number, pole: ReturnType<typ
   const rightHandPosition = { x: pole.gripPosition.x + pole.directionWorld.x * HAND_SEPARATION_METERS / 2, y: pole.gripPosition.y + pole.directionWorld.y * HAND_SEPARATION_METERS / 2, z: pole.gripPosition.z + pole.directionWorld.z * HAND_SEPARATION_METERS / 2 };
   const distance = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   return { leftShoulderPosition, rightShoulderPosition, leftHandPosition, rightHandPosition, feasible: distance(leftShoulderPosition, leftHandPosition) <= MAX_HAND_REACH_METERS && distance(rightShoulderPosition, rightHandPosition) <= MAX_HAND_REACH_METERS };
+}
+function gripAtReachLimit(grip: ReturnType<typeof gripFor>): boolean {
+  const distance = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  return distance(grip.leftShoulderPosition, grip.leftHandPosition) >= MAX_HAND_REACH_METERS - 1e-6 || distance(grip.rightShoulderPosition, grip.rightHandPosition) >= MAX_HAND_REACH_METERS - 1e-6;
+}
+function localDirectionForWorld(worldDirection: Vec3, yaw: number): Vec3 {
+  const sine = Math.sin(yaw);
+  const cosine = Math.cos(yaw);
+  return { x: worldDirection.x * cosine - worldDirection.z * sine, y: worldDirection.y, z: worldDirection.x * sine + worldDirection.z * cosine };
+}
+function normalizedDirection(direction: Vec3): Vec3 {
+  const length = Math.hypot(direction.x, direction.y, direction.z) || 1;
+  return { x: direction.x / length, y: direction.y / length, z: direction.z / length };
+}
+function constrainPoleToGripReach(rootPosition: Vec3, facingRadians: number, candidate: ReturnType<typeof poleFor>, previous: PerformerState): { readonly pole: ReturnType<typeof poleFor>; readonly grip: ReturnType<typeof gripFor> } {
+  const candidateGrip = gripFor(rootPosition, facingRadians, candidate);
+  if (candidateGrip.feasible) return { pole: candidate, grip: candidateGrip };
+  const priorDirection = previous.pole.directionWorld;
+  let low = 0;
+  let high = 1;
+  let bestPole = poleFor(rootPosition, facingRadians, localDirectionForWorld(priorDirection, facingRadians));
+  let bestGrip = gripFor(rootPosition, facingRadians, bestPole);
+  for (let iteration = 0; iteration < 24; iteration += 1) {
+    const factor = (low + high) / 2;
+    const direction = normalizedDirection({ x: priorDirection.x + (candidate.directionWorld.x - priorDirection.x) * factor, y: priorDirection.y + (candidate.directionWorld.y - priorDirection.y) * factor, z: priorDirection.z + (candidate.directionWorld.z - priorDirection.z) * factor });
+    const pole = poleFor(rootPosition, facingRadians, localDirectionForWorld(direction, facingRadians));
+    const grip = gripFor(rootPosition, facingRadians, pole);
+    if (grip.feasible) { low = factor; bestPole = pole; bestGrip = grip; } else high = factor;
+  }
+  return { pole: bestPole, grip: bestGrip };
+}
+function withConstrainedPole(performer: PerformerState, rootPosition: Vec3, facingRadians: number, requestedStickDirectionLocal: Vec3): Pick<PerformerState, 'pole' | 'grip' | 'stickDirectionLocal'> {
+  const constrained = constrainPoleToGripReach(rootPosition, facingRadians, poleFor(rootPosition, facingRadians, requestedStickDirectionLocal), performer);
+  return { pole: constrained.pole, grip: constrained.grip, stickDirectionLocal: localDirectionForWorld(constrained.pole.directionWorld, facingRadians) };
 }
 
 function initialPerformers(config: DragonDanceConfig): PerformerState[] {
@@ -299,6 +333,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
   }
   world.performers = world.performers.map((performer, index) => {
     if (world.activeStickPerformerIds.has(performer.id)) return performer;
+    if (gripAtReachLimit(performer.grip)) return performer;
     const reaction = world.fabric.anchorReactions[index] ?? { x: 0, y: 0, z: 0 };
     const magnitude = Math.hypot(reaction.x, reaction.y, reaction.z);
     if (magnitude <= world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER) return performer;
@@ -307,8 +342,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
     const next = { x: direction.x + (reaction.x - direction.x * projected) * 0.02, y: direction.y + (reaction.y - direction.y * projected) * 0.02, z: direction.z + (reaction.z - direction.z * projected) * 0.02 };
     const length = Math.hypot(next.x, next.y, next.z) || 1;
     const directionWorld = { x: next.x / length, y: next.y / length, z: next.z / length };
-    const gripPosition = performer.pole.gripPosition;
-    return { ...performer, pole: { gripPosition, directionWorld, topPosition: { x: gripPosition.x + directionWorld.x * POLE_ABOVE_GRIP_METERS, y: gripPosition.y + directionWorld.y * POLE_ABOVE_GRIP_METERS, z: gripPosition.z + directionWorld.z * POLE_ABOVE_GRIP_METERS }, bottomPosition: { x: gripPosition.x - directionWorld.x * POLE_BELOW_GRIP_METERS, y: gripPosition.y - directionWorld.y * POLE_BELOW_GRIP_METERS, z: gripPosition.z - directionWorld.z * POLE_BELOW_GRIP_METERS } } };
+    return { ...performer, ...withConstrainedPole(performer, performer.rootPosition, performer.facingRadians, localDirectionForWorld(directionWorld, performer.facingRadians)) };
   });
   if (world.walkingPerformerIds.size === 0) return;
   world.performers = world.performers.map((performer, index) => {
@@ -325,7 +359,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
       z: performer.rootPosition.z + reaction.z / horizontalMagnitude * displacement
     };
     world.rootDisplacements.push({ performerId: performer.id, horizontalMeters: displacement, causedByWalking: true });
-    return { ...performer, rootPosition, pole: poleFor(rootPosition, performer.facingRadians, performer.stickDirectionLocal) };
+    return { ...performer, rootPosition, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal) };
   });
 }
 
@@ -343,13 +377,14 @@ function applyInput(world: SimulationWorld, frame: SimulationInputFrame, dt: num
   const before = performer.rootPosition;
   const left = resolveLeftStick(frame.leftStick, world.config, frame.run, frame.crouch);
   const facingRadians = left.facingRadians ?? performer.facingRadians;
-  const stickDirectionLocal = frame.rightStick === undefined ? performer.stickDirectionLocal : resolveRightStick(frame.rightStick);
+  const requestedStickDirectionLocal = frame.rightStick === undefined ? performer.stickDirectionLocal : resolveRightStick(frame.rightStick);
   const rootPosition = left.movementMode === 'walking' ? { x: before.x + Math.sin(facingRadians) * left.speedMetersPerSecond * dt, y: before.y, z: before.z + Math.cos(facingRadians) * left.speedMetersPerSecond * dt } : before;
   const verticalVelocityMetersPerSecond = frame.jump === true && rootPosition.y <= 0 && performer.verticalVelocityMetersPerSecond <= 0
     ? Math.sqrt(2 * world.config.gravityMetersPerSecondSquared * world.config.jumpHeightMeters)
     : performer.verticalVelocityMetersPerSecond;
-  const pole = poleFor(rootPosition, facingRadians, stickDirectionLocal);
-  world.performers[index] = { ...performer, rootPosition, facingRadians, stickDirectionLocal, pole, grip: gripFor(rootPosition, facingRadians, pole), movementMode: left.movementMode, actualSpeedMetersPerSecond: left.speedMetersPerSecond, verticalVelocityMetersPerSecond };
+  const poseChanged = frame.rightStick !== undefined || facingRadians !== performer.facingRadians || rootPosition !== performer.rootPosition;
+  const poleState = poseChanged ? withConstrainedPole(performer, rootPosition, facingRadians, requestedStickDirectionLocal) : { pole: performer.pole, grip: performer.grip, stickDirectionLocal: performer.stickDirectionLocal };
+  world.performers[index] = { ...performer, rootPosition, facingRadians, ...poleState, movementMode: left.movementMode, actualSpeedMetersPerSecond: left.speedMetersPerSecond, verticalVelocityMetersPerSecond };
   world.rootDisplacements.push({ performerId: performer.id, horizontalMeters: horizontalDistance(before, rootPosition), causedByWalking: left.movementMode === 'walking' });
 }
 
@@ -367,7 +402,7 @@ export function step(world: SimulationWorld, inputs: readonly SimulationInputFra
     const y = performer.rootPosition.y + verticalVelocityMetersPerSecond * dt;
     const rootPosition = y <= 0 ? { ...performer.rootPosition, y: 0 } : { ...performer.rootPosition, y };
     const settledVelocity = y <= 0 ? 0 : verticalVelocityMetersPerSecond;
-    return { ...performer, rootPosition, verticalVelocityMetersPerSecond: settledVelocity, pole: poleFor(rootPosition, performer.facingRadians, performer.stickDirectionLocal) };
+    return { ...performer, rootPosition, verticalVelocityMetersPerSecond: settledVelocity, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal) };
   });
   solveFabric(world, dt);
   world.tick += 1;

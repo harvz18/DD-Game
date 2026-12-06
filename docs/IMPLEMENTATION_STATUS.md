@@ -8,6 +8,7 @@
 - Nine independent performer roots reset in the owner-approved formation: performer 1 leads and performers 2-9 face the head.
 - The 120 Hz simulation implements camera-relative left hybrid input (6% dead zone; 6-40% turn-only; proportional walking, running, and crouching above it), a held right-stick hemisphere target, and simultaneous input with zero root displacement from stick-only or turn-only operations.
 - Fixed 1.64 m poles preserve the 1.32 m upper and 0.32 m lower segments about the grip, serialize their poses, and restrict infeasible downward targets without moving roots.
+- Each performer now has serializable two-hand grip kinematics: shoulder anchors and separated hand contacts derive from the fixed pole. A 0.50 m reach envelope deterministically clamps an unreachable stick target toward the last feasible pole pose, then holds that actual pose on release without root movement.
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
@@ -22,12 +23,12 @@
 
 - Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
 - Segment/pole clearance and non-adjacent segment separation are partial collision coverage. They are not performer-body collision or a validated self-crossing implementation.
-- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. Body clearance requires the pending grip/arm model, not an arbitrary collision exclusion.
+- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. The new grip contacts and reach envelope are a prerequisite, but body clearance still requires elbow/arm geometry rather than an arbitrary collision exclusion.
 - The solver has only deterministic unit-level evidence; numerical stability and target-device performance are unmeasured.
 
 ## Not implemented
 
-- Validated two-way pole/fabric force coupling, anatomical two-hand IK, and full hand/arm reach constraints.
+- Validated two-way pole/fabric force coupling and full anatomical elbow/arm IK.
 - Complete fabric/body, pole/body, and performer/performer collision, plus production-quality directional self-crossing validation.
 - Walking-tension calibration at the fabric length limit, including a validated foot-resistance model.
 - Browser interaction tests, real-device validation, measured mobile performance, and PWA install/offline validation.
@@ -47,7 +48,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 38 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, and HUD layout-preset regressions.
+- Passed: `npm.cmd test` - 40 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, HUD layout-preset, and two-hand reach-clamp regressions.
 - Passed: `npm.cmd run build` - Vite production build, with the documented chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
