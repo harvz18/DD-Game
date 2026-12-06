@@ -556,7 +556,9 @@ export function diagnostics(world: SimulationWorld): SimulationDiagnostics {
     const previous = all[index - 1]; const next = all[index + 1];
     return previous === undefined || next === undefined ? maximum : Math.max(maximum, Math.hypot(particle.position.x - (previous.position.x + next.position.x) / 2, particle.position.y - (previous.position.y + next.position.y) / 2, particle.position.z - (previous.position.z + next.position.z) / 2));
   }, 0);
-  const passivePoleResponseCount = world.fabric.anchorReactions.filter((reaction, index) => !world.activeStickPerformerIds.has(index + 1) && Math.hypot(reaction.x, reaction.y, reaction.z) > world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER).length;
+  const passivePoleResponseCount = world.config.reactiveSticks
+    ? world.fabric.anchorReactions.filter((reaction, index) => !world.activeStickPerformerIds.has(index + 1) && Math.hypot(reaction.x, reaction.y, reaction.z) > world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER).length
+    : 0;
   const maxAnchorConstraintCorrectionMeters = world.fabric.anchorReactions.reduce((maximum, reaction) => Math.max(maximum, Math.hypot(reaction.x, reaction.y, reaction.z)), 0);
   return { tick: world.tick, droppedInputFrames: world.droppedInputFrames, rootDisplacements: world.rootDisplacements, maxPoleLengthErrorMeters, maxFabricEdgeErrorMeters, maxFabricSpanErrorMeters, fabricSelfCollisionContacts, fabricSegmentSelfCollisionContacts, maxFabricBendDeviationMeters, maxAnchorConstraintCorrectionMeters, passivePoleResponseCount, implementedMechanics: ['independent-root-movement', 'left-hybrid-joystick', 'right-hemisphere-target', 'fixed-pole-and-grip', 'xpbd-style-fabric', 'bending-constraint', 'particle-self-separation', 'segment-self-separation', 'passive-pole-reaction'] };
 }

@@ -196,7 +196,8 @@ describe('Phase 2 independent movement', () => {
     disturbed.previousPosition = { ...disturbed.position };
     step(world, []);
     expect(world.performers[0]!.pole.directionWorld).toEqual(directionBefore);
-    expect(diagnostics(world).passivePoleResponseCount).toBeGreaterThan(0);
+    expect(diagnostics(world).passivePoleResponseCount).toBe(0);
+    expect(diagnostics(world).maxAnchorConstraintCorrectionMeters).toBeGreaterThan(0);
   });
 
   it('keeps an active right-stick pole target authoritative during the same disturbance', () => {
