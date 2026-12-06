@@ -16,7 +16,7 @@ button { font: inherit; }
 
 .game-shell { position: relative; overflow: hidden; background: #0d1b20; touch-action: none; }
 .game-canvas { position: absolute !important; inset: 0; pointer-events: none; }
-.game-header, .performer-selector, .phase-note, .hud, .action-buttons, .desktop-help { position: absolute; z-index: 1; }
+.game-header, .performer-selector, .phase-note, .diagnostics-panel, .hud, .action-buttons, .desktop-help { position: absolute; z-index: 1; }
 .game-header { top: max(0.8rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: start; gap: 1rem; pointer-events: auto; }
 .header-actions { display: flex; gap: 0.4rem; }
 .game-header h1 { margin: 0; font-size: clamp(1.1rem, 3vw, 1.6rem); }
@@ -27,6 +27,8 @@ button { font: inherit; }
 .performer-button { min-width: 2rem; padding: 0.3rem; }
 .performer-button--selected, .hold-button--held { color: #102528; background: #f5c453; border-color: #f5c453; }
 .phase-note { top: 6.8rem; left: max(1rem, env(safe-area-inset-left)); max-width: min(28rem, 62vw); margin: 0; padding: 0.5rem 0.65rem; border-radius: 0.45rem; background: rgb(9 32 35 / 78%); color: #d3e6e4; font-size: 0.75rem; }
+.diagnostics-panel { top: 9.9rem; left: max(1rem, env(safe-area-inset-left)); display: grid; gap: 0.15rem; max-width: min(27rem, 62vw); padding: 0.5rem 0.65rem; border-radius: 0.45rem; background: rgb(9 32 35 / 78%); color: #d3e6e4; font-size: 0.68rem; font-variant-numeric: tabular-nums; }
+.diagnostics-panel strong { color: #f5c453; font-size: 0.72rem; }
 .hud-settings { position: absolute; z-index: 2; top: 3.7rem; right: max(1rem, env(safe-area-inset-right)); display: grid; gap: 0.45rem; width: min(17rem, 55vw); padding: 0.75rem; border-radius: 0.55rem; background: rgb(9 32 35 / 94%); pointer-events: auto; }
 .hud-settings label { display: grid; gap: 0.25rem; color: #d3e6e4; font-size: 0.8rem; }
 .layout-presets { display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -48,7 +50,7 @@ button { font: inherit; }
   .orientation-notice { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 0.5rem; padding: 2rem; background: rgb(9 32 35 / 96%); color: #f4f7f7; text-align: center; pointer-events: auto; }
   .orientation-notice strong { font-size: 1.2rem; }
   .orientation-notice span { color: #c2d1d5; }
-  .phase-note { display: none; }
+  .phase-note, .diagnostics-panel { display: none; }
   .joystick { width: 6.5rem; height: 6.5rem; }
   .performer-selector { top: 3.5rem; }
 }

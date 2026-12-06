@@ -44,6 +44,7 @@ function PracticeControls(): JSX.Element {
   const cameraPreset = useControlStore((state) => state.cameraPreset);
   const setCameraPreset = useControlStore((state) => state.setCameraPreset);
   const requestJump = useControlStore((state) => state.requestJump);
+  const practiceDiagnostics = useControlStore((state) => state.practiceDiagnostics);
   const hudStyle = { '--hud-size': `${hudSettings.sizePercent / 100}`, '--hud-opacity': `${hudSettings.opacityPercent / 100}` } as CSSProperties;
 
   return (
@@ -92,6 +93,14 @@ function PracticeControls(): JSX.Element {
       <aside className="phase-note" aria-label="Current phase limitation">
         <strong>Local mechanics:</strong> fabric, lower-leg/arm clearance, assisted crossing, and walking-tension work are partial. Torso/head clearance and full directional self-crossing remain unimplemented.
       </aside>
+      {practiceDiagnostics !== null && (
+        <aside className="diagnostics-panel" aria-label="Simulation diagnostics" aria-live="polite">
+          <strong>Simulation diagnostics</strong>
+          <span>Tick {practiceDiagnostics.tick} · passive responses {practiceDiagnostics.passivePoleResponseCount}</span>
+          <span>Pole {practiceDiagnostics.maxPoleLengthErrorMeters.toExponential(2)} m · edge {practiceDiagnostics.maxFabricEdgeErrorMeters.toFixed(4)} m</span>
+          <span>Span {practiceDiagnostics.maxFabricSpanErrorMeters.toFixed(4)} m · anchor {practiceDiagnostics.maxAnchorConstraintCorrectionMeters.toFixed(4)} m</span>
+        </aside>
+      )}
       <DraggableHud editing={hudEditMode} position={hudSettings.positions.left} onPositionChange={(position) => setHudSettings({ positions: { ...hudSettings.positions, left: position } })}>
       <div className="hud" style={hudStyle}>
         <p>Move / face</p>

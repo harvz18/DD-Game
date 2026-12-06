@@ -7,6 +7,15 @@ export interface JoystickValue {
 }
 export type CameraPreset = 'elevated' | 'overhead' | 'low';
 
+export interface PracticeDiagnosticsReadout {
+  readonly tick: number;
+  readonly maxPoleLengthErrorMeters: number;
+  readonly maxFabricEdgeErrorMeters: number;
+  readonly maxFabricSpanErrorMeters: number;
+  readonly maxAnchorConstraintCorrectionMeters: number;
+  readonly passivePoleResponseCount: number;
+}
+
 interface ControlState {
   readonly selectedPerformerId: number;
   readonly leftPointer: JoystickValue | null;
@@ -23,6 +32,7 @@ interface ControlState {
   readonly hudSettings: HudSettings;
   readonly hudSettingsOpen: boolean;
   readonly hudEditMode: boolean;
+  readonly practiceDiagnostics: PracticeDiagnosticsReadout | null;
   setSelectedPerformerId(id: number): void;
   setLeftPointer(value: JoystickValue | null): void;
   setRightPointer(value: JoystickValue | null): void;
@@ -42,6 +52,7 @@ interface ControlState {
   requestJump(): void;
   consumeJump(): boolean;
   setCameraPreset(preset: CameraPreset): void;
+  setPracticeDiagnostics(readout: PracticeDiagnosticsReadout): void;
 }
 
 const initialHudSettings = typeof window === 'undefined' ? DEFAULT_HUD_SETTINGS : loadHudSettings(window.localStorage);
@@ -62,6 +73,7 @@ export const useControlStore = create<ControlState>((set, get) => ({
   hudSettings: initialHudSettings,
   hudSettingsOpen: false,
   hudEditMode: false,
+  practiceDiagnostics: null,
   setSelectedPerformerId: (selectedPerformerId) => set({ selectedPerformerId }),
   setLeftPointer: (leftPointer) => set({ leftPointer }),
   setRightPointer: (rightPointer) => set({ rightPointer }),
@@ -95,5 +107,6 @@ export const useControlStore = create<ControlState>((set, get) => ({
     if (requested) set({ jumpRequested: false });
     return requested;
   },
-  setCameraPreset: (cameraPreset) => set({ cameraPreset })
+  setCameraPreset: (cameraPreset) => set({ cameraPreset }),
+  setPracticeDiagnostics: (practiceDiagnostics) => set({ practiceDiagnostics })
 }));

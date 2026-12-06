@@ -23,6 +23,7 @@
 - HUD settings are versioned and persisted locally: documented size/opacity bounds, defaults restoration, drag-edit mode, and 2-, 3-, and 4-finger layout presets. Manual drag changes the layout to custom rather than overwriting a preset; existing v1 manual layouts migrate into preserved v2 custom layouts.
 - Mobile action controls now include one-shot Jump alongside held Run and Crouch. A portrait rotate overlay blocks accidental play outside the landscape layout; keyboard/pointer inputs clear on browser blur or backgrounding.
 - Fixed camera presets now include elevated (default), overhead, and low views. They remain fixed during play and do not alter simulation-space input.
+- The practice HUD now renders a throttled 4 Hz, read-only simulation diagnostics panel with tick, passive-response count, maximum pole/edge/span error, and anchor constraint correction. It consumes shared diagnostics without writing simulation state.
 - A minimal PWA manifest and versioned service worker cache the local app shell plus same-origin static assets after first successful fetch; future API/WebSocket paths are bypassed.
 
 ## In progress: Phase 4 physics validation and collision coverage

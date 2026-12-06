@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { JSX } from 'react';
 import * as THREE from 'three';
-import { createWorld, FIXED_TIME_STEP_SECONDS, step, type SimulationWorld } from '@dragon-dance/simulation';
+import { createWorld, diagnostics, FIXED_TIME_STEP_SECONDS, step, type SimulationWorld } from '@dragon-dance/simulation';
 import { useControlStore } from '../input/store.js';
 
 const MAX_CATCH_UP_STEPS = 12;
@@ -64,6 +64,7 @@ function Runtime(): JSX.Element {
   const accumulator = useRef(0);
   const sequence = useRef(0);
   const handledResetGeneration = useRef(resetGeneration);
+  const lastDiagnosticsTick = useRef(-1);
   const performerGroups = useRef<Array<THREE.Group | null>>([]);
   const stickGroups = useRef<Array<THREE.Group | null>>([]);
   const localDirection = useMemo(() => new THREE.Vector3(), []);
@@ -102,6 +103,19 @@ function Runtime(): JSX.Element {
       steps += 1;
     }
     if (steps === MAX_CATCH_UP_STEPS) accumulator.current = 0;
+
+    if (worldRef.current.tick !== lastDiagnosticsTick.current && worldRef.current.tick % 30 === 0) {
+      const current = diagnostics(worldRef.current);
+      useControlStore.getState().setPracticeDiagnostics({
+        tick: current.tick,
+        maxPoleLengthErrorMeters: current.maxPoleLengthErrorMeters,
+        maxFabricEdgeErrorMeters: current.maxFabricEdgeErrorMeters,
+        maxFabricSpanErrorMeters: current.maxFabricSpanErrorMeters,
+        maxAnchorConstraintCorrectionMeters: current.maxAnchorConstraintCorrectionMeters,
+        passivePoleResponseCount: current.passivePoleResponseCount
+      });
+      lastDiagnosticsTick.current = worldRef.current.tick;
+    }
 
     worldRef.current.performers.forEach((performer, index) => {
       const group = performerGroups.current[index];
