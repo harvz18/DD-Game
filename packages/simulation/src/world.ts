@@ -146,6 +146,14 @@ function clonePerformer(performer: PerformerState): PerformerState {
 }
 
 function cloneParticle(particle: FabricParticle): FabricParticle { return { position: { ...particle.position }, previousPosition: { ...particle.previousPosition } }; }
+function segmentsMayContact(firstStart: Vec3, firstEnd: Vec3, secondStart: Vec3, secondEnd: Vec3, distanceMeters: number): boolean {
+  return Math.max(firstStart.x, firstEnd.x) + distanceMeters >= Math.min(secondStart.x, secondEnd.x)
+    && Math.max(secondStart.x, secondEnd.x) + distanceMeters >= Math.min(firstStart.x, firstEnd.x)
+    && Math.max(firstStart.y, firstEnd.y) + distanceMeters >= Math.min(secondStart.y, secondEnd.y)
+    && Math.max(secondStart.y, secondEnd.y) + distanceMeters >= Math.min(firstStart.y, firstEnd.y)
+    && Math.max(firstStart.z, firstEnd.z) + distanceMeters >= Math.min(secondStart.z, secondEnd.z)
+    && Math.max(secondStart.z, secondEnd.z) + distanceMeters >= Math.min(firstStart.z, firstEnd.z);
+}
 function isAnchorForPole(particleIndex: number, performerIndex: number): boolean { return particleIndex % 16 === 0 && particleIndex / 16 === performerIndex; }
 function performerCollisionCapsules(performer: PerformerState): readonly CollisionCapsule[] {
   const torsoStart = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: performer.rootPosition.z };
@@ -195,10 +203,11 @@ function projectFabricSegmentsOutOfPerformerBodies(world: SimulationWorld, parti
       // and generates artificial passive-grip tension.  Torso contacts and
       // every other performer/segment pairing remain collidable.
       if (capsuleIndex > 0 && (isAnchorForPole(segmentIndex, performerIndex) || isAnchorForPole(segmentIndex + 1, performerIndex))) return;
+      const minimum = FABRIC_PARTICLE_RADIUS_METERS + capsule.radiusMeters;
+      if (!segmentsMayContact(first.position, second.position, capsule.start, capsule.end, minimum)) return;
       const closest = analyticCollisionAdapter.closestPointsOnSegments(first.position, second.position, capsule.start, capsule.end);
       const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
       const distance = Math.hypot(offset.x, offset.y, offset.z);
-      const minimum = FABRIC_PARTICLE_RADIUS_METERS + capsule.radiusMeters;
       if (distance >= minimum) return;
       const capsuleDirection = { x: capsule.end.x - capsule.start.x, y: capsule.end.y - capsule.start.y, z: capsule.end.z - capsule.start.z };
       const normal = analyticCollisionAdapter.separatingNormal(firstDirection, capsuleDirection, offset);
@@ -219,6 +228,7 @@ function projectFabricSegmentsOutOfPoles(world: SimulationWorld, particles: Fabr
     if (first === undefined || second === undefined) continue;
     world.performers.forEach((performer, performerIndex) => {
       if (isAnchorForPole(segmentIndex, performerIndex) || isAnchorForPole(segmentIndex + 1, performerIndex)) return;
+      if (!segmentsMayContact(first.position, second.position, performer.pole.bottomPosition, performer.pole.topPosition, minimum)) return;
       const closest = analyticCollisionAdapter.closestPointsOnSegments(first.position, second.position, performer.pole.bottomPosition, performer.pole.topPosition);
       const offset = { x: closest.first.x - closest.second.x, y: closest.first.y - closest.second.y, z: closest.first.z - closest.second.z };
       const distance = Math.hypot(offset.x, offset.y, offset.z);
@@ -360,34 +370,43 @@ function solveFabric(world: SimulationWorld, dt: number): void {
         z: current.position.z + ((previous.position.z + next.position.z) / 2 - current.position.z) * correction
       };
     }
-    projectFabricSegmentsOutOfPerformerBodies(world, particles);
-    projectFabricSegmentsOutOfPoles(world, particles);
-    projectFabricSegmentsApart(particles);
-    particles.forEach((particle, particleIndex) => {
-      if (particleIndex % 16 === 0) return;
-      world.performers.forEach((performer) => {
-        const start = performer.pole.bottomPosition; const end = performer.pole.topPosition;
-        const dx = end.x - start.x; const dy = end.y - start.y; const dz = end.z - start.z;
-        const lengthSquared = dx * dx + dy * dy + dz * dz;
-        const factor = Math.max(0, Math.min(1, ((particle.position.x - start.x) * dx + (particle.position.y - start.y) * dy + (particle.position.z - start.z) * dz) / lengthSquared));
-        const closest = { x: start.x + dx * factor, y: start.y + dy * factor, z: start.z + dz * factor };
-        const offset = { x: particle.position.x - closest.x, y: particle.position.y - closest.y, z: particle.position.z - closest.z };
-        const distance = Math.hypot(offset.x, offset.y, offset.z); const minimum = FABRIC_PARTICLE_RADIUS_METERS + POLE_COLLISION_RADIUS_METERS;
-        if (distance >= minimum) return;
-        const normal = distance === 0 ? { x: 1, y: 0, z: 0 } : { x: offset.x / distance, y: offset.y / distance, z: offset.z / distance };
-        particle.position = { x: closest.x + normal.x * minimum, y: Math.max(0, closest.y + normal.y * minimum), z: closest.z + normal.z * minimum };
+    // Pole contacts are needed at a higher cadence for passive chain response
+    // and crossing clearance. Secondary body/self-separation is sampled every
+    // fourth iteration; both sets always run in the final clearance pass.
+    const solvePoleCollisions = iteration % 2 === 1 || iteration === world.config.solverIterations - 1;
+    const solveSecondaryCollisions = iteration % 4 === 3 || iteration === world.config.solverIterations - 1;
+    if (solvePoleCollisions) {
+      if (solveSecondaryCollisions) projectFabricSegmentsOutOfPerformerBodies(world, particles);
+      projectFabricSegmentsOutOfPoles(world, particles);
+      if (solveSecondaryCollisions) projectFabricSegmentsApart(particles);
+      particles.forEach((particle, particleIndex) => {
+        if (particleIndex % 16 === 0) return;
+        world.performers.forEach((performer) => {
+          const start = performer.pole.bottomPosition; const end = performer.pole.topPosition;
+          const minimum = FABRIC_PARTICLE_RADIUS_METERS + POLE_COLLISION_RADIUS_METERS;
+          if (!segmentsMayContact(particle.position, particle.position, start, end, minimum)) return;
+          const dx = end.x - start.x; const dy = end.y - start.y; const dz = end.z - start.z;
+          const lengthSquared = dx * dx + dy * dy + dz * dz;
+          const factor = Math.max(0, Math.min(1, ((particle.position.x - start.x) * dx + (particle.position.y - start.y) * dy + (particle.position.z - start.z) * dz) / lengthSquared));
+          const closest = { x: start.x + dx * factor, y: start.y + dy * factor, z: start.z + dz * factor };
+          const offset = { x: particle.position.x - closest.x, y: particle.position.y - closest.y, z: particle.position.z - closest.z };
+          const distance = Math.hypot(offset.x, offset.y, offset.z);
+          if (distance >= minimum) return;
+          const normal = distance === 0 ? { x: 1, y: 0, z: 0 } : { x: offset.x / distance, y: offset.y / distance, z: offset.z / distance };
+          particle.position = { x: closest.x + normal.x * minimum, y: Math.max(0, closest.y + normal.y * minimum), z: closest.z + normal.z * minimum };
+        });
       });
-    });
-    fabricParticlePairs(particles).forEach(([first, second]) => {
-      const a = particles[first]; const b = particles[second]; if (a === undefined || b === undefined) return;
-      const dx = b.position.x - a.position.x; const dy = b.position.y - a.position.y; const dz = b.position.z - a.position.z;
-      const distance = Math.hypot(dx, dy, dz); const minimum = FABRIC_PARTICLE_RADIUS_METERS * 2;
-      if (distance >= minimum || distance === 0) return;
-      const correction = (minimum - distance) / distance / 2;
-      const firstPinned = first % 16 === 0; const secondPinned = second % 16 === 0;
-      if (!firstPinned) a.position = { x: a.position.x - dx * correction, y: Math.max(0, a.position.y - dy * correction), z: a.position.z - dz * correction };
-      if (!secondPinned) b.position = { x: b.position.x + dx * correction, y: Math.max(0, b.position.y + dy * correction), z: b.position.z + dz * correction };
-    });
+      if (solveSecondaryCollisions) fabricParticlePairs(particles).forEach(([first, second]) => {
+        const a = particles[first]; const b = particles[second]; if (a === undefined || b === undefined) return;
+        const dx = b.position.x - a.position.x; const dy = b.position.y - a.position.y; const dz = b.position.z - a.position.z;
+        const distance = Math.hypot(dx, dy, dz); const minimum = FABRIC_PARTICLE_RADIUS_METERS * 2;
+        if (distance >= minimum || distance === 0) return;
+        const correction = (minimum - distance) / distance / 2;
+        const firstPinned = first % 16 === 0; const secondPinned = second % 16 === 0;
+        if (!firstPinned) a.position = { x: a.position.x - dx * correction, y: Math.max(0, a.position.y - dy * correction), z: a.position.z - dz * correction };
+        if (!secondPinned) b.position = { x: b.position.x + dx * correction, y: Math.max(0, b.position.y + dy * correction), z: b.position.z + dz * correction };
+      });
+    }
   }
   world.performers = world.performers.map((performer, index) => {
     if (!world.config.reactiveSticks) return performer;

@@ -20,7 +20,7 @@ Current automated tests prove configuration validation/default preservation, fix
 | HUD and multi-touch | Settings/preset persistence tests pass. Playwright pointer tests plus Android Chrome and iOS Safari physical-device protocols remain unrun. |
 | Multiplayer | Node-adapter integration tests for validation, ownership, replay, reconnect, loss, jitter, and 9+1 clients. |
 
-Performance evidence will report p50/p95 simulation and render timings, dropped steps, memory, bandwidth, browser/device/version, and scenario. No physical-device or performance claim is valid until measured.
+`npm.cmd run measure:simulation` reports p50/p95 headless simulation tick timings for the default local-practice scene after a warm-up. On 2026-12-07 it reported p50 5.787 ms and p95 6.543 ms for 24 samples against the 8.333 ms 120 Hz target. This is one Node/Vitest host measurement only; performance evidence still needs browser/device/version, render timing, dropped steps, memory, bandwidth, and scenario coverage. No physical-device or release-performance claim is valid until measured.
 
 ## Current environment blocker
 

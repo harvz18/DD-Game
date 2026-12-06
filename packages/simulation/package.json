@@ -8,6 +8,7 @@
     "@dragon-dance/config": "0.1.0"
   },
   "scripts": {
+    "measure": "vitest run src/simulation.perf.test.ts --reporter=verbose",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   }

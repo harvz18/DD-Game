@@ -13,6 +13,7 @@
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state. Diagnostics now report maximum per-edge and per-span length error against the configured target lengths.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
 - The simulation now routes segment closest-point and separating-normal queries through a pure analytic collision adapter. It preserves current deterministic behavior and supplies a contract for a future Rapier adapter; no WASM backend has been selected or claimed as validated.
+- Conservative capsule AABB rejection and split collision cadence now retain high-cadence pole contacts for passive chain response while sampling secondary body/self-separation passes less often, always including a final clearance pass. The local headless timing command measured p50 5.787 ms and p95 6.543 ms per default 120 Hz tick on 2026-12-07; this is not browser, device, or release-performance evidence.
 - Fabric segments now also clear conservative lower-leg and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; lower-leg contacts and all other pairings remain active.
 - A fixed-step lower-leg crossing gate blocks player-directed walking into non-adjacent fabric without moving the root. An explicit assisted jump permits that same directed move while retaining a feasible grip; disabling jump assistance retains the vertical jump but blocks that crossing exception. It is a partial crossing rule, not an automatic formation or complete crossing solver.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
@@ -29,7 +30,7 @@
 - Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
 - Segment/pole clearance and non-adjacent segment separation are partial collision coverage. They are not performer-body collision or a validated self-crossing implementation.
 - The current forward-pole reset geometry routes its attachment path through the upper-torso corridor. Lower-leg and arm clearance is covered, but torso/head collision needs an attachment-routing design and calibrated collision geometry; it is intentionally not hidden behind broad exclusions.
-- The solver has only deterministic unit-level evidence; numerical stability and target-device performance are unmeasured.
+- The solver has deterministic regression evidence and one local Node/Vitest headless timing sample; numerical stability under long traces and target-device performance remain unmeasured.
 
 ## Not implemented
 
@@ -53,7 +54,8 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 47 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes analytic collision-adapter contracts, walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, ratio-preserving configurable pole geometry, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd test` - 48 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes collision broadphase/cadence, analytic collision-adapter contracts, walking-tension, non-adjacent segment-collision, lower-leg capsule clearance, player-directed jump-assisted crossing, reactive-sticks configuration, ratio-preserving configurable pole geometry, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd run measure:simulation` - local headless p50 5.787 ms / p95 6.543 ms per default fixed tick, below the 8.333 ms target on this host only.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
