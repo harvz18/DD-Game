@@ -271,6 +271,17 @@ describe('Phase 2 independent movement', () => {
     expect(world.performers[0]!.grip.feasible).toBe(true);
   });
 
+  it('solves two bounded arm segments from each shoulder to the actual pole contacts', () => {
+    const world = createWorld();
+    step(world, [input(1, 1, { rightStick: { x: 0.7, y: -0.4 } })]);
+    const grip = world.performers[0]!.grip;
+    const distance = (first: { x: number; y: number; z: number }, second: { x: number; y: number; z: number }) => Math.hypot(first.x - second.x, first.y - second.y, first.z - second.z);
+    expect(distance(grip.leftShoulderPosition, grip.leftElbowPosition)).toBeCloseTo(0.3, 6);
+    expect(distance(grip.leftElbowPosition, grip.leftHandPosition)).toBeCloseTo(0.3, 6);
+    expect(distance(grip.rightShoulderPosition, grip.rightElbowPosition)).toBeCloseTo(0.3, 6);
+    expect(distance(grip.rightElbowPosition, grip.rightHandPosition)).toBeCloseTo(0.3, 6);
+  });
+
   it('projects fabric particles out of fixed pole capsules without moving roots', () => {
     const world = createWorld();
     const particle = world.fabric.particles[1];

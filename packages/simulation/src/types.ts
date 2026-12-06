@@ -55,6 +55,8 @@ export interface PoleState {
 export interface GripKinematicsState {
   readonly leftShoulderPosition: Vec3;
   readonly rightShoulderPosition: Vec3;
+  readonly leftElbowPosition: Vec3;
+  readonly rightElbowPosition: Vec3;
   readonly leftHandPosition: Vec3;
   readonly rightHandPosition: Vec3;
   readonly feasible: boolean;

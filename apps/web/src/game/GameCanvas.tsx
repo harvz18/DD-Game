@@ -69,7 +69,7 @@ function Runtime(): JSX.Element {
   const localDirection = useMemo(() => new THREE.Vector3(), []);
   const fabricPositions = useMemo(() => new Float32Array(129 * 3), []);
   const fabricAttribute = useMemo(() => new THREE.BufferAttribute(fabricPositions, 3), [fabricPositions]);
-  const armPositions = useMemo(() => new Float32Array(9 * 2 * 2 * 3), []);
+  const armPositions = useMemo(() => new Float32Array(9 * 2 * 2 * 2 * 3), []);
   const armAttribute = useMemo(() => new THREE.BufferAttribute(armPositions, 3), [armPositions]);
 
   useFrame((_state, rawDelta) => {
@@ -112,10 +112,10 @@ function Runtime(): JSX.Element {
         localDirection.set(performer.stickDirectionLocal.x, performer.stickDirectionLocal.y, performer.stickDirectionLocal.z);
         stick.quaternion.setFromUnitVectors(forwardAxis, localDirection);
       }
-      const armOffset = index * 12;
+      const armOffset = index * 24;
       const contacts = [
-        performer.grip.leftShoulderPosition, performer.grip.leftHandPosition,
-        performer.grip.rightShoulderPosition, performer.grip.rightHandPosition
+        performer.grip.leftShoulderPosition, performer.grip.leftElbowPosition, performer.grip.leftElbowPosition, performer.grip.leftHandPosition,
+        performer.grip.rightShoulderPosition, performer.grip.rightElbowPosition, performer.grip.rightElbowPosition, performer.grip.rightHandPosition
       ];
       contacts.forEach((contact, contactIndex) => {
         armPositions[armOffset + contactIndex * 3] = contact.x;

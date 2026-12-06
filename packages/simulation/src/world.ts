@@ -17,6 +17,8 @@ const SHOULDER_HEIGHT_METERS = 1.35;
 const SHOULDER_HALF_WIDTH_METERS = 0.23;
 const HAND_SEPARATION_METERS = 0.22;
 const MAX_HAND_REACH_METERS = 0.5;
+const UPPER_ARM_LENGTH_METERS = 0.3;
+const FOREARM_LENGTH_METERS = 0.3;
 
 function assertSeed(seed: number): void { if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) throw new Error('seed must be an unsigned 32-bit integer.'); }
 function assertFinite(value: number, name: string): void { if (!Number.isFinite(value)) throw new Error(`${name} must be finite.`); }
@@ -51,7 +53,26 @@ function gripFor(rootPosition: Vec3, facingRadians: number, pole: ReturnType<typ
   const leftHandPosition = { x: pole.gripPosition.x - pole.directionWorld.x * HAND_SEPARATION_METERS / 2, y: pole.gripPosition.y - pole.directionWorld.y * HAND_SEPARATION_METERS / 2, z: pole.gripPosition.z - pole.directionWorld.z * HAND_SEPARATION_METERS / 2 };
   const rightHandPosition = { x: pole.gripPosition.x + pole.directionWorld.x * HAND_SEPARATION_METERS / 2, y: pole.gripPosition.y + pole.directionWorld.y * HAND_SEPARATION_METERS / 2, z: pole.gripPosition.z + pole.directionWorld.z * HAND_SEPARATION_METERS / 2 };
   const distance = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-  return { leftShoulderPosition, rightShoulderPosition, leftHandPosition, rightHandPosition, feasible: distance(leftShoulderPosition, leftHandPosition) <= MAX_HAND_REACH_METERS && distance(rightShoulderPosition, rightHandPosition) <= MAX_HAND_REACH_METERS };
+  const elbowFor = (shoulder: Vec3, hand: Vec3, outwardSign: number): Vec3 => {
+    const delta = { x: hand.x - shoulder.x, y: hand.y - shoulder.y, z: hand.z - shoulder.z };
+    const reach = Math.hypot(delta.x, delta.y, delta.z);
+    if (reach <= SEGMENT_EPSILON) return { x: shoulder.x + lateral.x * outwardSign * UPPER_ARM_LENGTH_METERS, y: shoulder.y, z: shoulder.z + lateral.z * outwardSign * UPPER_ARM_LENGTH_METERS };
+    const unit = { x: delta.x / reach, y: delta.y / reach, z: delta.z / reach };
+    const along = (UPPER_ARM_LENGTH_METERS ** 2 - FOREARM_LENGTH_METERS ** 2 + reach ** 2) / (2 * reach);
+    const perpendicularLength = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH_METERS ** 2 - along ** 2));
+    const forward = { x: Math.sin(facingRadians), y: 0, z: Math.cos(facingRadians) };
+    const projected = forward.x * unit.x + forward.y * unit.y + forward.z * unit.z;
+    const perpendicularCandidate = { x: forward.x - unit.x * projected, y: forward.y - unit.y * projected, z: forward.z - unit.z * projected };
+    // A forward-aligned reach has no preferred forward bend plane.  Pick the
+    // performer lateral axis deterministically so that the two fixed-length
+    // arm segments remain valid instead of collapsing onto the shoulder-hand
+    // chord.
+    const perpendicular = Math.hypot(perpendicularCandidate.x, perpendicularCandidate.y, perpendicularCandidate.z) <= SEGMENT_EPSILON
+      ? { x: lateral.x, y: 0, z: lateral.z }
+      : normalizedDirection(perpendicularCandidate);
+    return { x: shoulder.x + unit.x * along + perpendicular.x * perpendicularLength * outwardSign, y: shoulder.y + unit.y * along + perpendicular.y * perpendicularLength * outwardSign, z: shoulder.z + unit.z * along + perpendicular.z * perpendicularLength * outwardSign };
+  };
+  return { leftShoulderPosition, rightShoulderPosition, leftElbowPosition: elbowFor(leftShoulderPosition, leftHandPosition, -1), rightElbowPosition: elbowFor(rightShoulderPosition, rightHandPosition, 1), leftHandPosition, rightHandPosition, feasible: distance(leftShoulderPosition, leftHandPosition) <= MAX_HAND_REACH_METERS && distance(rightShoulderPosition, rightHandPosition) <= MAX_HAND_REACH_METERS };
 }
 function gripAtReachLimit(grip: ReturnType<typeof gripFor>): boolean {
   const distance = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -98,7 +119,7 @@ function initialPerformers(config: DragonDanceConfig): PerformerState[] {
 }
 
 function clonePerformer(performer: PerformerState): PerformerState {
-  return { ...performer, rootPosition: { ...performer.rootPosition }, stickDirectionLocal: { ...performer.stickDirectionLocal }, grip: { ...performer.grip, leftShoulderPosition: { ...performer.grip.leftShoulderPosition }, rightShoulderPosition: { ...performer.grip.rightShoulderPosition }, leftHandPosition: { ...performer.grip.leftHandPosition }, rightHandPosition: { ...performer.grip.rightHandPosition } }, pole: { gripPosition: { ...performer.pole.gripPosition }, directionWorld: { ...performer.pole.directionWorld }, topPosition: { ...performer.pole.topPosition }, bottomPosition: { ...performer.pole.bottomPosition } } };
+  return { ...performer, rootPosition: { ...performer.rootPosition }, stickDirectionLocal: { ...performer.stickDirectionLocal }, grip: { ...performer.grip, leftShoulderPosition: { ...performer.grip.leftShoulderPosition }, rightShoulderPosition: { ...performer.grip.rightShoulderPosition }, leftElbowPosition: { ...performer.grip.leftElbowPosition }, rightElbowPosition: { ...performer.grip.rightElbowPosition }, leftHandPosition: { ...performer.grip.leftHandPosition }, rightHandPosition: { ...performer.grip.rightHandPosition } }, pole: { gripPosition: { ...performer.pole.gripPosition }, directionWorld: { ...performer.pole.directionWorld }, topPosition: { ...performer.pole.topPosition }, bottomPosition: { ...performer.pole.bottomPosition } } };
 }
 
 function cloneParticle(particle: FabricParticle): FabricParticle { return { position: { ...particle.position }, previousPosition: { ...particle.previousPosition } }; }

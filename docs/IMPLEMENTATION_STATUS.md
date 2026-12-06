@@ -8,8 +8,8 @@
 - Nine independent performer roots reset in the owner-approved formation: performer 1 leads and performers 2-9 face the head.
 - The 120 Hz simulation implements camera-relative left hybrid input (6% dead zone; 6-40% turn-only; proportional walking, running, and crouching above it), a held right-stick hemisphere target, and simultaneous input with zero root displacement from stick-only or turn-only operations.
 - Fixed 1.64 m poles preserve the 1.32 m upper and 0.32 m lower segments about the grip, serialize their poses, and restrict infeasible downward targets without moving roots.
-- Each performer now has serializable two-hand grip kinematics: shoulder anchors and separated hand contacts derive from the fixed pole. A 0.50 m reach envelope deterministically clamps an unreachable stick target toward the last feasible pole pose, then holds that actual pose on release without root movement.
-- The R3F practice renderer draws the shared shoulder-to-hand contact lines from the simulation snapshot in a reusable buffer. It is a kinematic visualization only; no rendering code alters the simulation.
+- Each performer now has serializable two-hand grip kinematics: shoulder anchors, deterministic elbows, and separated hand contacts derive from the fixed pole. The geometric solver preserves two 0.30 m arm segments per arm; a 0.50 m reach envelope deterministically clamps an unreachable stick target toward the last feasible pole pose, then holds that actual pose on release without root movement.
+- The R3F practice renderer draws shared shoulder-to-elbow-to-hand lines from the simulation snapshot in a reusable buffer. It is a kinematic visualization only; no rendering code alters the simulation.
 - The local fabric solver has 129 serializable particles, 128 distance edges, gravity, damping, ground clamping, iterative length projection, bending, and direct R3F centerline rendering from shared state.
 - Fabric has particle self-separation, deterministic uniform-grid broadphases for particle and non-adjacent segment separation, particle/pole capsule clearance, and fabric-segment/pole capsule clearance. The segment regressions catch crossings between clear endpoints while preserving all performer roots.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
@@ -24,12 +24,12 @@
 
 - Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
 - Segment/pole clearance and non-adjacent segment separation are partial collision coverage. They are not performer-body collision or a validated self-crossing implementation.
-- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. The new grip contacts and reach envelope are a prerequisite, but body clearance still requires elbow/arm geometry rather than an arbitrary collision exclusion.
+- A first body-capsule prototype was rejected rather than retained: the current forward-pole reset geometry routes pinned fabric through the torso-height corridor. The new bounded two-segment elbow geometry removes a prerequisite, but body clearance still requires collision volumes and tuned exclusions rather than an arbitrary collision rule.
 - The solver has only deterministic unit-level evidence; numerical stability and target-device performance are unmeasured.
 
 ## Not implemented
 
-- Validated two-way pole/fabric force coupling and full anatomical elbow/arm IK.
+- Validated two-way pole/fabric force coupling and full anatomical joint limits/arm-body collision.
 - Complete fabric/body, pole/body, and performer/performer collision, plus production-quality directional self-crossing validation.
 - Walking-tension calibration at the fabric length limit, including a validated foot-resistance model.
 - Browser interaction tests, real-device validation, measured mobile performance, and PWA install/offline validation.
@@ -39,18 +39,18 @@
 
 - Rapier WASM compatibility and performance are unvalidated in browser and server targets.
 - No actual mobile-device test has occurred. The application must not be described as mobile-ready beyond its architecture.
-- Git was initialized locally; the repository has no initial commit yet.
+- Git history is established and synchronized with the configured `origin` remote after each validated implementation increment.
 - The current Vite bundle is about 1.15 MB before gzip (about 315 KB gzip) because it includes Three/R3F. It builds successfully but needs measured loading/device profiling and bundle optimization.
 - Browser smoke interaction remains unrun: a 2026-12-04 recheck found the browser access host unavailable. This is not browser or device evidence.
 - Jump is a bounded vertical primitive only. Directional self-crossing clearance, leg/body collision checks, and hand-reach validation remain pending.
 - HUD repositioning, layout presets, orientation behavior, and camera controls are not browser/device validated. The manifest deliberately has no app icons.
 
-## Verification (2026-12-04)
+## Verification (2026-12-07)
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: `npm.cmd test` - 40 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, HUD layout-preset, and two-hand reach-clamp regressions.
-- Passed: `npm.cmd run build` - Vite production build, with the documented chunk-size warning.
+- Passed: `npm.cmd test` - 41 Vitest tests across web, config, and simulation, plus the simulation import-boundary check. This includes walking-tension, non-adjacent segment-collision, foot-resistance, HUD layout-preset, two-hand reach-clamp, and fixed two-segment arm-length regressions.
+- Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (321 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.
 
 ## Next phase
