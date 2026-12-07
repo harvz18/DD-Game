@@ -35,6 +35,8 @@ interface ControlState {
   readonly crouchKeyboardHeld: boolean;
   readonly resetGeneration: number;
   readonly jumpRequested: boolean;
+  readonly simulationPaused: boolean;
+  readonly singleStepRequested: boolean;
   readonly cameraPreset: CameraPreset;
   readonly hudSettings: HudSettings;
   readonly hudSettingsOpen: boolean;
@@ -58,6 +60,9 @@ interface ControlState {
   setHudEditMode(editing: boolean): void;
   requestJump(): void;
   consumeJump(): boolean;
+  setSimulationPaused(paused: boolean): void;
+  requestSingleStep(): void;
+  consumeSingleStep(): boolean;
   setCameraPreset(preset: CameraPreset): void;
   setPracticeDiagnostics(readout: PracticeDiagnosticsReadout): void;
 }
@@ -76,6 +81,8 @@ export const useControlStore = create<ControlState>((set, get) => ({
   crouchKeyboardHeld: false,
   resetGeneration: 0,
   jumpRequested: false,
+  simulationPaused: false,
+  singleStepRequested: false,
   cameraPreset: 'elevated',
   hudSettings: initialHudSettings,
   hudSettingsOpen: false,
@@ -112,6 +119,13 @@ export const useControlStore = create<ControlState>((set, get) => ({
   consumeJump: (): boolean => {
     const requested = get().jumpRequested;
     if (requested) set({ jumpRequested: false });
+    return requested;
+  },
+  setSimulationPaused: (simulationPaused) => set({ simulationPaused }),
+  requestSingleStep: () => set({ singleStepRequested: true }),
+  consumeSingleStep: (): boolean => {
+    const requested = get().singleStepRequested;
+    if (requested) set({ singleStepRequested: false });
     return requested;
   },
   setCameraPreset: (cameraPreset) => set({ cameraPreset }),

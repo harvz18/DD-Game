@@ -79,9 +79,11 @@ function Runtime(): JSX.Element {
       handledResetGeneration.current = resetGeneration;
       accumulator.current = 0;
     }
-    accumulator.current += Math.min(rawDelta, 0.1);
+    const controlsAtFrameStart = useControlStore.getState();
+    const shouldSingleStep = controlsAtFrameStart.simulationPaused && controlsAtFrameStart.consumeSingleStep();
+    accumulator.current += controlsAtFrameStart.simulationPaused ? 0 : Math.min(rawDelta, 0.1);
     let steps = 0;
-    while (accumulator.current >= FIXED_TIME_STEP_SECONDS && steps < MAX_CATCH_UP_STEPS) {
+    while ((shouldSingleStep || accumulator.current >= FIXED_TIME_STEP_SECONDS) && steps < MAX_CATCH_UP_STEPS) {
       const controls = useControlStore.getState();
       const leftStick = controls.leftPointer ?? controls.leftKeyboard;
       const rightStick = controls.rightPointer ?? controls.rightKeyboard;
@@ -99,8 +101,9 @@ function Runtime(): JSX.Element {
             ,jump
           }];
       step(worldRef.current, inputs);
-      accumulator.current -= FIXED_TIME_STEP_SECONDS;
+      if (!shouldSingleStep) accumulator.current -= FIXED_TIME_STEP_SECONDS;
       steps += 1;
+      if (shouldSingleStep) break;
     }
     if (steps === MAX_CATCH_UP_STEPS) accumulator.current = 0;
 

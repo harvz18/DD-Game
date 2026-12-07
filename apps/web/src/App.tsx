@@ -44,6 +44,9 @@ function PracticeControls(): JSX.Element {
   const cameraPreset = useControlStore((state) => state.cameraPreset);
   const setCameraPreset = useControlStore((state) => state.setCameraPreset);
   const requestJump = useControlStore((state) => state.requestJump);
+  const simulationPaused = useControlStore((state) => state.simulationPaused);
+  const setSimulationPaused = useControlStore((state) => state.setSimulationPaused);
+  const requestSingleStep = useControlStore((state) => state.requestSingleStep);
   const practiceDiagnostics = useControlStore((state) => state.practiceDiagnostics);
   const hudStyle = { '--hud-size': `${hudSettings.sizePercent / 100}`, '--hud-opacity': `${hudSettings.opacityPercent / 100}` } as CSSProperties;
 
@@ -57,6 +60,8 @@ function PracticeControls(): JSX.Element {
         </div>
         <div className="header-actions">
           <button type="button" className="reset-button" onClick={() => setHudSettingsOpen(!hudSettingsOpen)}>HUD</button>
+          <button type="button" className="reset-button" aria-pressed={simulationPaused} onClick={() => setSimulationPaused(!simulationPaused)}>{simulationPaused ? 'Resume' : 'Pause'}</button>
+          <button type="button" className="reset-button" disabled={!simulationPaused} onClick={requestSingleStep}>Step</button>
           <button type="button" className="reset-button" onClick={resetFormation}>Reset formation</button>
         </div>
       </header>

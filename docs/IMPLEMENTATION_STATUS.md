@@ -26,6 +26,7 @@
 - Mobile action controls now include one-shot Jump alongside held Run and Crouch. A portrait rotate overlay blocks accidental play outside the landscape layout; keyboard/pointer inputs clear on browser blur or backgrounding.
 - Fixed camera presets now include elevated (default), overhead, and low views. They remain fixed during play and do not alter simulation-space input.
 - The practice HUD now renders a throttled 4 Hz, read-only simulation diagnostics panel with tick, selected performer/mode/speed/facing/stick components, measured versus target fabric length, passive-response count, maximum pole/edge/span error, and anchor correction. The displayed tension proxy is explicitly a constraint correction in meters, not calibrated force. It consumes shared diagnostics without writing simulation state.
+- Local practice developer controls now include pause/resume and a one-tick Step action. Pausing stops fixed-step accumulation; Step consumes one request and advances a single fixed simulation tick with the current explicit input state.
 - A minimal PWA manifest and versioned service worker cache the local app shell plus same-origin static assets after first successful fetch; future API/WebSocket paths are bypassed.
 
 ## In progress: Phase 4 physics validation and collision coverage
