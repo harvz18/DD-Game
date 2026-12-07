@@ -394,14 +394,19 @@ describe('Phase 2 independent movement', () => {
 
     const jumping = arrangeObstacle();
     step(jumping, [input(1, 1, { leftStick: { x: 0, y: 1 }, jump: true })]);
-    expect(jumping.performers[0]!.rootPosition.z).toBeLessThan(rootBefore.z);
     expect(jumping.performers[0]!.rootPosition.y).toBeGreaterThan(0);
+    // The first jump frame rises in place because the lower body still
+    // overlaps the obstacle. Movement starts only after physical clearance.
+    expect(jumping.performers[0]!.rootPosition.z).toBe(rootBefore.z);
+    for (let sequence = 2; sequence <= 30; sequence += 1) step(jumping, [input(1, sequence, { leftStick: { x: 0, y: 1 } })]);
+    expect(jumping.performers[0]!.rootPosition.z).toBeLessThan(rootBefore.z);
     expect(jumping.performers[0]!.grip.feasible).toBe(true);
 
     const unassisted = arrangeObstacle(createConfig({ jumpAssistance: false }));
     step(unassisted, [input(1, 1, { leftStick: { x: 0, y: 1 }, jump: true })]);
-    expect(unassisted.performers[0]!.rootPosition.z).toBe(rootBefore.z);
     expect(unassisted.performers[0]!.rootPosition.y).toBeGreaterThan(0);
+    for (let sequence = 2; sequence <= 30; sequence += 1) step(unassisted, [input(1, sequence, { leftStick: { x: 0, y: 1 } })]);
+    expect(unassisted.performers[0]!.rootPosition.z).toBe(rootBefore.z);
   });
 
   it('accepts simultaneous walking and stick manipulation without conflating root motion', () => {

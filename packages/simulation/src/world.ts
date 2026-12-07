@@ -192,8 +192,7 @@ function rootCanOccupyWithoutPerformerIntersection(world: SimulationWorld, perfo
     return Math.hypot(rootPosition.x - other.rootPosition.x, rootPosition.z - other.rootPosition.z) >= PERFORMER_ROOT_CLEARANCE_METERS - SEGMENT_EPSILON;
   });
 }
-function rootCanAdvanceThroughFabric(world: SimulationWorld, performerId: number, rootPosition: Vec3, jumpClearsObstacle: boolean): boolean {
-  if (jumpClearsObstacle) return true;
+function rootCanAdvanceThroughFabric(world: SimulationWorld, performerId: number, rootPosition: Vec3): boolean {
   const leg = lowerLegCapsuleAt(rootPosition);
   const minimum = leg.radiusMeters + FABRIC_PARTICLE_RADIUS_METERS;
   const attachmentIndex = (performerId - 1) * 16;
@@ -481,8 +480,12 @@ function applyInput(world: SimulationWorld, frame: SimulationInputFrame, dt: num
   const facingRadians = left.facingRadians ?? performer.facingRadians;
   const requestedStickDirectionLocal = frame.rightStick === undefined ? performer.stickDirectionLocal : resolveRightStick(frame.rightStick);
   const requestedRootPosition = left.movementMode === 'walking' ? { x: before.x + Math.sin(facingRadians) * left.speedMetersPerSecond * dt, y: before.y, z: before.z + Math.cos(facingRadians) * left.speedMetersPerSecond * dt } : before;
-  const jumpClearsObstacle = world.config.jumpAssistance && (frame.jump === true || performer.verticalVelocityMetersPerSecond > 0 || before.y >= TORSO_TOP_HEIGHT_METERS);
-  const canWalk = rootCanAdvanceThroughFabric(world, performer.id, requestedRootPosition, jumpClearsObstacle)
+  const isAirborneJump = frame.jump === true || performer.verticalVelocityMetersPerSecond > 0 || before.y > 0;
+  // Jump assistance permits player-directed movement only once the ordinary
+  // body/fabric geometry is actually clear. It must not make a jump command
+  // an immediate collision bypass.
+  const canWalk = (!isAirborneJump || world.config.jumpAssistance)
+    && rootCanAdvanceThroughFabric(world, performer.id, requestedRootPosition)
     && rootCanOccupyWithoutPerformerIntersection(world, performer.id, requestedRootPosition);
   const rootPosition = left.movementMode === 'walking' && !canWalk ? before : requestedRootPosition;
   const verticalVelocityMetersPerSecond = frame.jump === true && rootPosition.y <= 0 && performer.verticalVelocityMetersPerSecond <= 0
