@@ -1,0 +1,7 @@
+services:
+  - type: web
+    runtime: static
+    name: DDGame
+    buildCommand: npm ci && npm run build
+    staticPublishPath: apps/web/dist
+    autoDeploy: true

@@ -52,6 +52,7 @@
 - Rapier WASM compatibility and performance are unvalidated in browser and server targets.
 - No actual mobile-device test has occurred. The application must not be described as mobile-ready beyond its architecture.
 - Git history is established and synchronized with the configured `origin` remote after each validated implementation increment.
+- `render.yaml` defines an unprovisioned static-only Render Blueprint named `DDGame`. It builds the root npm workspace and publishes `apps/web/dist`; it creates no server, room host, database, secret, paid resource, or deployment by itself.
 - The current Vite bundle is about 1.15 MB before gzip (about 315 KB gzip) because it includes Three/R3F. It builds successfully but needs measured loading/device profiling and bundle optimization.
 - Browser smoke interaction remains unrun: a 2026-12-07 recheck started Vite successfully at `http://localhost:5173`, but the browser access host was unavailable. This is not browser or device evidence.
 - Jump is a bounded vertical primitive with geometry-gated lower-body crossing clearance. Complete directional self-crossing and hand-reach validation remain pending.
