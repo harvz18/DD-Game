@@ -106,8 +106,26 @@ function Runtime(): JSX.Element {
 
     if (worldRef.current.tick !== lastDiagnosticsTick.current && worldRef.current.tick % 30 === 0) {
       const current = diagnostics(worldRef.current);
+      const selected = worldRef.current.performers[useControlStore.getState().selectedPerformerId - 1];
+      const measuredFabricLengthMeters = worldRef.current.fabric.particles.reduce((total, particle, index, particles) => {
+        if (index === 0) return total;
+        const previous = particles[index - 1];
+        return previous === undefined ? total : total + Math.hypot(
+          particle.position.x - previous.position.x,
+          particle.position.y - previous.position.y,
+          particle.position.z - previous.position.z
+        );
+      }, 0);
+      if (selected === undefined) throw new Error('Selected performer must exist in the nine-performer practice world.');
       useControlStore.getState().setPracticeDiagnostics({
         tick: current.tick,
+        selectedPerformerId: selected.id,
+        selectedFacingRadians: selected.facingRadians,
+        selectedMovementMode: selected.movementMode,
+        selectedActualSpeedMetersPerSecond: selected.actualSpeedMetersPerSecond,
+        selectedStickDirectionLocal: { ...selected.stickDirectionLocal },
+        measuredFabricLengthMeters,
+        targetFabricLengthMeters: worldRef.current.config.dragonBodyLengthMeters,
         maxPoleLengthErrorMeters: current.maxPoleLengthErrorMeters,
         maxFabricEdgeErrorMeters: current.maxFabricEdgeErrorMeters,
         maxFabricSpanErrorMeters: current.maxFabricSpanErrorMeters,

@@ -9,7 +9,7 @@
 
 Current automated tests prove configuration validation/default preservation, fixed-step contract behavior, serializable snapshot restoration, replay equality within this runtime, reset formation, left-stick zone boundaries, turn/stick zero root drift, proportional walking, walking-transmitted pull and foot-resistance reduction, right-hemisphere limits, release hold, simultaneous walk/stick input, fixed and ratio-preserving configurable pole geometry, per-edge and per-span fabric-length diagnostics, analytic collision-adapter contracts, particle and non-adjacent segment separation, fabric/pole clearance, passive grip traces including the reactive-sticks toggle, bounded jumping, HUD layout persistence, import boundaries, and WebGL2 capability detection. They are deterministic regression evidence, not real-world physics or device validation.
 
-The practice HUD consumes a throttled, read-only simulation diagnostics snapshot at four updates per second. It displays maximum pole/edge/span error, anchor correction, and passive-response count; it does not provide browser interaction evidence until the browser-access environment is available.
+The practice HUD consumes a throttled, read-only simulation diagnostics snapshot at four updates per second. It displays selected performer state, measured/target fabric length, maximum pole/edge/span error, anchor correction (labeled as an uncalibrated tension proxy), and passive-response count; it does not provide browser interaction evidence until the browser-access environment is available.
 
 ## Later acceptance mapping
 

@@ -91,11 +91,15 @@ function PracticeControls(): JSX.Element {
         {(['elevated', 'overhead', 'low'] as const).map((preset) => <button type="button" key={preset} className={cameraPreset === preset ? 'performer-button performer-button--selected' : 'performer-button'} onClick={() => setCameraPreset(preset)}>{preset}</button>)}
       </section>
       <aside className="phase-note" aria-label="Current phase limitation">
-        <strong>Local mechanics:</strong> fabric, lower-leg/arm clearance, assisted crossing, and walking-tension work are partial. Torso/head clearance and full directional self-crossing remain unimplemented.
+        <strong>Local mechanics:</strong> fabric, body clearance, geometry-gated assisted crossing, and walking-tension work are partial. Full pole/body contact and production directional self-crossing remain unimplemented.
       </aside>
       {practiceDiagnostics !== null && (
         <aside className="diagnostics-panel" aria-label="Simulation diagnostics" aria-live="polite">
           <strong>Simulation diagnostics</strong>
+          <span>P{practiceDiagnostics.selectedPerformerId} {practiceDiagnostics.selectedMovementMode}; {practiceDiagnostics.selectedActualSpeedMetersPerSecond.toFixed(2)} m/s; facing {(practiceDiagnostics.selectedFacingRadians * 180 / Math.PI).toFixed(0)} degrees</span>
+          <span>Stick local x {practiceDiagnostics.selectedStickDirectionLocal.x.toFixed(2)}; y {practiceDiagnostics.selectedStickDirectionLocal.y.toFixed(2)}; forward {practiceDiagnostics.selectedStickDirectionLocal.z.toFixed(2)}</span>
+          <span>Fabric {practiceDiagnostics.measuredFabricLengthMeters.toFixed(3)} / {practiceDiagnostics.targetFabricLengthMeters.toFixed(3)} m</span>
+          <span>Tension proxy (anchor correction) {practiceDiagnostics.maxAnchorConstraintCorrectionMeters.toFixed(4)} m</span>
           <span>Tick {practiceDiagnostics.tick} · passive responses {practiceDiagnostics.passivePoleResponseCount}</span>
           <span>Pole {practiceDiagnostics.maxPoleLengthErrorMeters.toExponential(2)} m · edge {practiceDiagnostics.maxFabricEdgeErrorMeters.toFixed(4)} m</span>
           <span>Span {practiceDiagnostics.maxFabricSpanErrorMeters.toFixed(4)} m · anchor {practiceDiagnostics.maxAnchorConstraintCorrectionMeters.toFixed(4)} m</span>

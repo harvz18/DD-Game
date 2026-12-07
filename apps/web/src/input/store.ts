@@ -9,6 +9,13 @@ export type CameraPreset = 'elevated' | 'overhead' | 'low';
 
 export interface PracticeDiagnosticsReadout {
   readonly tick: number;
+  readonly selectedPerformerId: number;
+  readonly selectedFacingRadians: number;
+  readonly selectedMovementMode: string;
+  readonly selectedActualSpeedMetersPerSecond: number;
+  readonly selectedStickDirectionLocal: JoystickValue & { readonly z: number };
+  readonly measuredFabricLengthMeters: number;
+  readonly targetFabricLengthMeters: number;
   readonly maxPoleLengthErrorMeters: number;
   readonly maxFabricEdgeErrorMeters: number;
   readonly maxFabricSpanErrorMeters: number;
