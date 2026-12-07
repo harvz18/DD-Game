@@ -22,7 +22,9 @@ describe('headless simulation stability', () => {
     expect(coordinates.every((position) => Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z))).toBe(true);
     console.info(`neutral-sag-5s max-pole-error-m=${maximumPoleErrorMeters.toFixed(8)} max-edge-error-m=${maximumEdgeErrorMeters.toFixed(8)} max-span-error-m=${maximumSpanErrorMeters.toFixed(8)}`);
     expect(maximumPoleErrorMeters).toBeLessThanOrEqual(1e-5);
-    expect(Number.isFinite(maximumEdgeErrorMeters)).toBe(true);
-    expect(Number.isFinite(maximumSpanErrorMeters)).toBe(true);
+    // One-percent numerical tolerance is the proposed physics/QA limit for
+    // individual edges and each 1.95 m attachment span after settling.
+    expect(maximumEdgeErrorMeters).toBeLessThanOrEqual(world.fabric.restEdgeLengthMeters * 0.01);
+    expect(maximumSpanErrorMeters).toBeLessThanOrEqual(world.config.spanLengthMeters * 0.01);
   }, 15_000);
 });

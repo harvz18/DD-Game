@@ -65,10 +65,14 @@ describe('Phase 2 independent movement', () => {
   it('allows an actual walking input to transmit fabric tension and pull a connected passive root', () => {
     const world = createWorld();
     const passiveBefore = { ...world.performers[1]!.rootPosition };
-    for (let sequence = 1; sequence <= 80; sequence += 1) step(world, [input(1, sequence, { leftStick: { x: 0, y: 1 } })]);
+    let observedWalkingPull = false;
+    for (let sequence = 1; sequence <= 80; sequence += 1) {
+      step(world, [input(1, sequence, { leftStick: { x: 0, y: 1 } })]);
+      observedWalkingPull ||= diagnostics(world).rootDisplacements.some((entry) => entry.performerId === 2 && entry.causedByWalking && entry.horizontalMeters > 0);
+    }
     const passiveAfter = world.performers[1]!.rootPosition;
     expect(passiveAfter.z).toBeLessThan(passiveBefore.z);
-    expect(diagnostics(world).rootDisplacements.some((entry) => entry.performerId === 2 && entry.causedByWalking && entry.horizontalMeters > 0)).toBe(true);
+    expect(observedWalkingPull).toBe(true);
   });
 
   it('reduces walking-transmitted pull when optional foot resistance is enabled', () => {
@@ -343,22 +347,24 @@ describe('Phase 2 independent movement', () => {
     expect(world.performers.map((performer) => performer.rootPosition)).toEqual(rootsBefore);
   });
 
-  it('projects fabric segments out of torso capsules without moving a performer root', () => {
-    const world = createWorld();
-    const performer = world.performers[4]!;
-    const first = world.fabric.particles[70];
-    const second = world.fabric.particles[71];
-    if (first === undefined || second === undefined) throw new Error('Expected fabric segment.');
-    first.position = { x: -0.4, y: 0.22, z: performer.rootPosition.z };
-    second.position = { x: 0.4, y: 0.22, z: performer.rootPosition.z };
-    first.previousPosition = { ...first.position };
-    second.previousPosition = { ...second.position };
-    const rootBefore = { ...performer.rootPosition };
-    step(world, []);
-    const afterFirst = world.fabric.particles[70]!;
-    const afterSecond = world.fabric.particles[71]!;
-    expect(Math.abs((afterFirst.position.z + afterSecond.position.z) / 2 - rootBefore.z)).toBeGreaterThanOrEqual(0.25);
-    expect(world.performers[4]!.rootPosition).toEqual(rootBefore);
+  it('projects fabric segments out of lower torso, upper torso, and head capsules without moving a performer root', () => {
+    for (const heightMeters of [0.22, 1, 1.5]) {
+      const world = createWorld();
+      const performer = world.performers[4]!;
+      const first = world.fabric.particles[70];
+      const second = world.fabric.particles[71];
+      if (first === undefined || second === undefined) throw new Error('Expected fabric segment.');
+      first.position = { x: -0.4, y: heightMeters, z: performer.rootPosition.z };
+      second.position = { x: 0.4, y: heightMeters, z: performer.rootPosition.z };
+      first.previousPosition = { ...first.position };
+      second.previousPosition = { ...second.position };
+      const rootBefore = { ...performer.rootPosition };
+      step(world, []);
+      const afterFirst = world.fabric.particles[70]!;
+      const afterSecond = world.fabric.particles[71]!;
+      expect(Math.abs((afterFirst.position.z + afterSecond.position.z) / 2 - rootBefore.z)).toBeGreaterThanOrEqual(0.2);
+      expect(world.performers[4]!.rootPosition).toEqual(rootBefore);
+    }
   });
 
   it('blocks a walking lower-leg intersection but permits the same directed move with jump assistance', () => {

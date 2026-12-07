@@ -13,7 +13,7 @@ const POLE_ABOVE_GRIP_RATIO = 1.32 / 1.64;
 const POLE_BELOW_GRIP_RATIO = 0.32 / 1.64;
 const FABRIC_PARTICLE_RADIUS_METERS = 0.04;
 const POLE_COLLISION_RADIUS_METERS = 0.05;
-const PASSIVE_BREAKAWAY_MULTIPLIER = 1.5;
+const PASSIVE_BREAKAWAY_MULTIPLIER = 0.75;
 const SEGMENT_EPSILON = 1e-9;
 const SELF_COLLISION_CELL_SIZE_METERS = 0.25;
 const ROOT_PULL_RESPONSE_PER_TICK_METERS = 0.012;
@@ -23,16 +23,15 @@ const HAND_SEPARATION_METERS = 0.22;
 const MAX_HAND_REACH_METERS = 0.5;
 const UPPER_ARM_LENGTH_METERS = 0.3;
 const FOREARM_LENGTH_METERS = 0.3;
-// Prototype collision geometry for the V12-required performer clearance. It
-// remains deliberately conservative until calibrated character meshes and
-// device profiling are available.
+// Capsule proxy geometry for V12-required performer clearance. These are
+// deliberately simple, deterministic body volumes rather than a claim of
+// calibrated character anatomy.
 const TORSO_BOTTOM_HEIGHT_METERS = 0.12;
-// The default V12 forward-pole attachment path crosses the upper-torso
-// corridor and normal sag crosses a wider torso volume. This first pass
-// protects lower-leg clearance; a complete torso route needs a later
-// attachment-routing design rather than breaking reset poses or sag.
-const TORSO_TOP_HEIGHT_METERS = 0.36;
+const TORSO_TOP_HEIGHT_METERS = 1.3;
 const TORSO_COLLISION_RADIUS_METERS = 0.22;
+const HEAD_BOTTOM_HEIGHT_METERS = 1.38;
+const HEAD_TOP_HEIGHT_METERS = 1.62;
+const HEAD_COLLISION_RADIUS_METERS = 0.16;
 const ARM_COLLISION_RADIUS_METERS = 0.08;
 
 interface CollisionCapsule {
@@ -135,7 +134,12 @@ function withConstrainedPole(performer: PerformerState, rootPosition: Vec3, faci
 function initialPerformers(config: DragonDanceConfig): PerformerState[] {
   return Array.from({ length: PERFORMER_COUNT }, (_, index) => {
     const rootPosition = { x: 0, y: 0, z: index * config.spanLengthMeters };
-    const stickDirectionLocal = { x: 0, y: 0, z: 1 };
+    // V12 fixes reset facing, but not a reset pole angle. Start with a
+    // lateral hold so the attachment path has a collision-safe route beside
+    // the performer;
+    // the right hybrid joystick can still select any permitted forward-
+    // hemisphere pose immediately.
+    const stickDirectionLocal = { x: 1, y: 0, z: 0 };
     const pole = poleFor(rootPosition, INITIAL_FACING_RADIANS, stickDirectionLocal, config);
     return { id: index + 1, rootPosition, facingRadians: INITIAL_FACING_RADIANS, stickDirectionLocal, pole, grip: gripFor(rootPosition, INITIAL_FACING_RADIANS, pole), movementMode: 'idle', actualSpeedMetersPerSecond: 0, verticalVelocityMetersPerSecond: 0 };
   });
@@ -158,8 +162,11 @@ function isAnchorForPole(particleIndex: number, performerIndex: number): boolean
 function performerCollisionCapsules(performer: PerformerState): readonly CollisionCapsule[] {
   const torsoStart = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: performer.rootPosition.z };
   const torsoEnd = { x: performer.rootPosition.x, y: performer.rootPosition.y + TORSO_TOP_HEIGHT_METERS, z: performer.rootPosition.z };
+  const headStart = { x: performer.rootPosition.x, y: performer.rootPosition.y + HEAD_BOTTOM_HEIGHT_METERS, z: performer.rootPosition.z };
+  const headEnd = { x: performer.rootPosition.x, y: performer.rootPosition.y + HEAD_TOP_HEIGHT_METERS, z: performer.rootPosition.z };
   return [
     { start: torsoStart, end: torsoEnd, radiusMeters: TORSO_COLLISION_RADIUS_METERS },
+    { start: headStart, end: headEnd, radiusMeters: HEAD_COLLISION_RADIUS_METERS },
     { start: performer.grip.leftShoulderPosition, end: performer.grip.leftElbowPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
     { start: performer.grip.leftElbowPosition, end: performer.grip.leftHandPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
     { start: performer.grip.rightShoulderPosition, end: performer.grip.rightElbowPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS },
@@ -427,9 +434,13 @@ function solveFabric(world: SimulationWorld, dt: number): void {
     if (world.walkingPerformerIds.has(performer.id)) return performer;
     const reaction = world.fabric.anchorReactions[index] ?? { x: 0, y: 0, z: 0 };
     const horizontalMagnitude = Math.hypot(reaction.x, reaction.z);
-    const breakaway = world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER;
-    if (horizontalMagnitude <= breakaway) return performer;
+    // Foot resistance raises the tension needed to displace an otherwise
+    // passive root as well as reducing the bounded displacement.  Applying
+    // only a smaller correction allowed the deferred tension to accumulate
+    // and could produce a larger eventual pull than the unrestricted case.
     const resistance = world.config.footResistance ? 0.35 : 1;
+    const breakaway = world.config.passiveGripResistance * PASSIVE_BREAKAWAY_MULTIPLIER / resistance;
+    if (horizontalMagnitude <= breakaway) return performer;
     const displacement = Math.min(ROOT_PULL_RESPONSE_PER_TICK_METERS * resistance, (horizontalMagnitude - breakaway) * resistance);
     const rootPosition = {
       x: performer.rootPosition.x + reaction.x / horizontalMagnitude * displacement,
