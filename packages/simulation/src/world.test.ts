@@ -88,6 +88,14 @@ describe('Phase 2 independent movement', () => {
     expect(unrestrictedPull).toBeGreaterThan(resistantPull);
   });
 
+  it('maintains performer body clearance during actual walking, even when fabric tension also pulls a connected root', () => {
+    const world = createWorld(createConfig({ footResistance: true }));
+    for (let sequence = 1; sequence <= 100; sequence += 1) step(world, [input(1, sequence, { leftStick: { x: 0, y: -1 } })]);
+    const moving = world.performers[0]!.rootPosition;
+    const stationary = world.performers[1]!.rootPosition;
+    expect(Math.hypot(moving.x - stationary.x, moving.z - stationary.z)).toBeGreaterThanOrEqual(0.44 - 1e-6);
+  });
+
   it('holds right-stick pose and never translates a root from stick-only input', () => {
     const world = createWorld();
     step(world, [input(1, 1, { rightStick: { x: 0, y: -1 } })]);

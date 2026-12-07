@@ -16,6 +16,7 @@
 - Conservative capsule AABB rejection and split collision cadence retain high-cadence pole contacts for passive chain response while sampling secondary body/self-separation passes less often, always including a final clearance pass. The full body-capsule update measured p50 7.250 ms / p95 9.208 ms in the local headless 24-sample trace. This exceeds the 8.33 ms 120 Hz target and is not browser, device, or release-performance evidence.
 - Reset holds now use a feasible lateral pole direction. V12 specifies reset facing but not a reset pole angle; this routes initial attachments beside (rather than through) the performer and preserves the full permitted right-stick hemisphere during play.
 - Fabric segments now clear deterministic lower/upper-torso, head, lower-leg, and two-segment arm capsules. The attachment span adjacent to its own pole is excluded only from that owner's arm capsules so a valid hand/pole attachment cannot generate artificial tension; torso/head, lower-leg, and all other pairings remain active. Direct regression traces cover lower torso, upper torso, and head capsule projection without moving roots.
+- Performer roots now retain torso-envelope clearance during actual walking and during the bounded, walking-induced passive root-pull path. This blocks overlap without allowing turn-only or stick-only input to displace a root.
 - A fixed-step lower-leg crossing gate blocks player-directed walking into non-adjacent fabric without moving the root. An explicit assisted jump permits that same directed move while retaining a feasible grip; disabling jump assistance retains the vertical jump but blocks that crossing exception. It is a partial crossing rule, not an automatic formation or complete crossing solver.
 - Preliminary bounded passive fabric-reaction response yields passive poles under an external disturbance without root correction, keeps active right-stick input authoritative, preserves a held resulting pose, and passes ordinary-sag, chain-reaction, and opposing-active regression cases.
 - The V12 `reactiveSticks` toggle now disables only passive fabric-driven pole response while retaining the measured anchor constraint corrections in diagnostics. Disabled sticks report zero actual passive responses even when a constraint correction is present; corrections are reported in meters, not mislabeled as calibrated force.
@@ -30,14 +31,14 @@
 ## In progress: Phase 4 physics validation and collision coverage
 
 - Passive coupling is a bounded reaction model, not a calibrated two-way force/torque solution.
-- Pole clearance and non-adjacent segment separation are present, while fabric/body coverage now includes capsule proxies for legs, torso, head, and arms. Pole/body and performer/performer collision, calibrated anatomical geometry, and a validated self-crossing implementation remain incomplete.
+- Pole clearance and non-adjacent segment separation are present, while fabric/body coverage now includes capsule proxies for legs, torso, head, and arms. Walking-root torso-envelope clearance is also enforced. Pole/body, arm/body performer contact, calibrated anatomical geometry, and a validated self-crossing implementation remain incomplete.
 - The collision-safe lateral reset pose resolves the former forward-attachment/upper-torso conflict without a broad torso exclusion. It is a V12-compatible engineering choice, but still needs browser/device and player-experience validation.
 - The five-second neutral-sag trace is finite with zero pole-length error and now enforces the proposed one-percent limits: 0.00081108 m maximum edge error (limit 0.00121875 m) and 0.01209418 m maximum span error (limit 0.0195 m). Varied long traces, simultaneous-input traces, and target-device performance remain unvalidated.
 
 ## Not implemented
 
 - Validated two-way pole/fabric force coupling and full anatomical joint limits/arm-body collision.
-- Pole/body and performer/performer collision, plus production-quality directional self-crossing validation.
+- Pole/body and full arm/body performer collision, plus production-quality directional self-crossing validation.
 - Walking-tension calibration at the fabric length limit, including a validated foot-resistance model.
 - Browser interaction tests, real-device validation, measured mobile performance, and PWA install/offline validation.
 - Authoritative multiplayer listener/rooms, reconciliation, AI slot fill, persistence, Cloudflare integration, and deployment.
@@ -56,7 +57,7 @@
 
 - Passed: `npm.cmd run lint`
 - Passed: `npm.cmd run typecheck`
-- Passed: focused `npm.cmd test --workspace=@dragon-dance/simulation` - 40 simulation tests, including a five-second neutral-sag finite-state trace.
+- Passed: focused `npm.cmd test --workspace=@dragon-dance/simulation` - 41 simulation tests, including five-second neutral-sag numerical limits and walking performer-root clearance.
 - Completed with limitation: `npm.cmd run measure:simulation` - local headless timing is collected, but repeat p95 samples are not consistently below the 8.333 ms target.
 - Passed: `npm.cmd run build` - Vite production build, with the documented 1.17 MB (322 KB gzip) chunk-size warning.
 - Not run: browser end-to-end interaction, real-device tests, WASM/Rapier validation, performance profiling, multiplayer integration, and deployment checks. These require later implementation and/or target environments.

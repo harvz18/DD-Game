@@ -33,6 +33,7 @@ const HEAD_BOTTOM_HEIGHT_METERS = 1.38;
 const HEAD_TOP_HEIGHT_METERS = 1.62;
 const HEAD_COLLISION_RADIUS_METERS = 0.16;
 const ARM_COLLISION_RADIUS_METERS = 0.08;
+const PERFORMER_ROOT_CLEARANCE_METERS = TORSO_COLLISION_RADIUS_METERS * 2;
 
 interface CollisionCapsule {
   readonly start: Vec3;
@@ -179,6 +180,17 @@ function lowerLegCapsuleAt(rootPosition: Vec3): CollisionCapsule {
     end: { x: rootPosition.x, y: rootPosition.y + TORSO_TOP_HEIGHT_METERS, z: rootPosition.z },
     radiusMeters: TORSO_COLLISION_RADIUS_METERS
   };
+}
+function rootCanOccupyWithoutPerformerIntersection(world: SimulationWorld, performerId: number, rootPosition: Vec3): boolean {
+  const candidateBottom = rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS;
+  const candidateTop = rootPosition.y + TORSO_TOP_HEIGHT_METERS;
+  return world.performers.every((other) => {
+    if (other.id === performerId) return true;
+    const otherBottom = other.rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS;
+    const otherTop = other.rootPosition.y + TORSO_TOP_HEIGHT_METERS;
+    if (candidateTop < otherBottom || otherTop < candidateBottom) return true;
+    return Math.hypot(rootPosition.x - other.rootPosition.x, rootPosition.z - other.rootPosition.z) >= PERFORMER_ROOT_CLEARANCE_METERS - SEGMENT_EPSILON;
+  });
 }
 function rootCanAdvanceThroughFabric(world: SimulationWorld, performerId: number, rootPosition: Vec3, jumpClearsObstacle: boolean): boolean {
   if (jumpClearsObstacle) return true;
@@ -447,6 +459,7 @@ function solveFabric(world: SimulationWorld, dt: number): void {
       y: performer.rootPosition.y,
       z: performer.rootPosition.z + reaction.z / horizontalMagnitude * displacement
     };
+    if (!rootCanOccupyWithoutPerformerIntersection(world, performer.id, rootPosition)) return performer;
     world.rootDisplacements.push({ performerId: performer.id, horizontalMeters: displacement, causedByWalking: true });
     return { ...performer, rootPosition, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal, world.config) };
   });
@@ -469,7 +482,9 @@ function applyInput(world: SimulationWorld, frame: SimulationInputFrame, dt: num
   const requestedStickDirectionLocal = frame.rightStick === undefined ? performer.stickDirectionLocal : resolveRightStick(frame.rightStick);
   const requestedRootPosition = left.movementMode === 'walking' ? { x: before.x + Math.sin(facingRadians) * left.speedMetersPerSecond * dt, y: before.y, z: before.z + Math.cos(facingRadians) * left.speedMetersPerSecond * dt } : before;
   const jumpClearsObstacle = world.config.jumpAssistance && (frame.jump === true || performer.verticalVelocityMetersPerSecond > 0 || before.y >= TORSO_TOP_HEIGHT_METERS);
-  const rootPosition = left.movementMode === 'walking' && !rootCanAdvanceThroughFabric(world, performer.id, requestedRootPosition, jumpClearsObstacle) ? before : requestedRootPosition;
+  const canWalk = rootCanAdvanceThroughFabric(world, performer.id, requestedRootPosition, jumpClearsObstacle)
+    && rootCanOccupyWithoutPerformerIntersection(world, performer.id, requestedRootPosition);
+  const rootPosition = left.movementMode === 'walking' && !canWalk ? before : requestedRootPosition;
   const verticalVelocityMetersPerSecond = frame.jump === true && rootPosition.y <= 0 && performer.verticalVelocityMetersPerSecond <= 0
     ? Math.sqrt(2 * world.config.gravityMetersPerSecondSquared * world.config.jumpHeightMeters)
     : performer.verticalVelocityMetersPerSecond;

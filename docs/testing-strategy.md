@@ -18,7 +18,7 @@ The practice HUD consumes a throttled, read-only simulation diagnostics snapshot
 | Reset, turning, stick-only drift | Seeded traces pass; every prohibited-operation root displacement is asserted at or below tolerance. |
 | Walking and pull | Connected passive-root and foot-resistance traces pass; calibration at length limit is pending. |
 | Passive grip, chain response, release | Gravity, external disturbance, active/passive, chain, and release traces pass; force/torque calibration is pending. |
-| Length, ground, collision, self-crossing | Pole/fabric length, ground, fabric/pole, particle, segment, lower-leg, arm, lower/upper-torso, and head capsule-clearance traces pass. An explicit jump-assisted crossing trace passes. Pole/body, performer/performer, and production-quality directional-jump cases remain unimplemented. |
+| Length, ground, collision, self-crossing | Pole/fabric length, ground, fabric/pole, particle, segment, lower-leg, arm, lower/upper-torso, head capsule-clearance, and walking performer-root clearance traces pass. An explicit jump-assisted crossing trace passes. Pole/body, full performer arm/body, and production-quality directional-jump cases remain unimplemented. |
 | HUD and multi-touch | Settings/preset persistence tests pass. Playwright pointer tests plus Android Chrome and iOS Safari physical-device protocols remain unrun. |
 | Multiplayer | Node-adapter integration tests for validation, ownership, replay, reconnect, loss, jitter, and 9+1 clients. |
 
