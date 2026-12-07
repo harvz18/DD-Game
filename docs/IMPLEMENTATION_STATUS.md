@@ -35,6 +35,7 @@
 - Pole clearance and non-adjacent segment separation are present, while fabric/body coverage now includes capsule proxies for legs, torso, head, and arms. Walking-root torso-envelope clearance is also enforced. Pole/body, arm/body performer contact, calibrated anatomical geometry, and a validated self-crossing implementation remain incomplete.
 - The collision-safe lateral reset pose resolves the former forward-attachment/upper-torso conflict without a broad torso exclusion. It is a V12-compatible engineering choice, but still needs browser/device and player-experience validation.
 - The five-second neutral-sag trace is finite with zero pole-length error and now enforces the proposed one-percent limits: 0.00081108 m maximum edge error (limit 0.00121875 m) and 0.01209418 m maximum span error (limit 0.0195 m). Varied long traces, simultaneous-input traces, and target-device performance remain unvalidated.
+- A deterministic five-second trace with all nine performers receiving simultaneous walk/stick inputs remains finite with zero pole-length error, but reports 0.21491251 m maximum edge error, 2.20149574 m maximum span error, and three segment self-contacts. This is an active coupled length/self-collision solver defect, not a release pass; the trace is retained to prevent it being obscured by neutral-sag results.
 
 ## Not implemented
 

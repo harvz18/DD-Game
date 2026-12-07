@@ -24,6 +24,8 @@ The practice HUD consumes a throttled, read-only simulation diagnostics snapshot
 
 `npm.cmd run measure:simulation` reports p50/p95 headless simulation tick timings for the default local-practice scene after a warm-up. The body-collision measurement on 2026-12-07 was p50 7.250 ms / p95 9.208 ms; prior samples ranged from p95 6.543 ms to 10.616 ms against the 8.333 ms 120 Hz target. This harness is therefore diagnostic, not a performance pass. The five-second neutral-sag trace now enforces finite state, pole error at or below 1e-5 m, edge strain at or below 1% (0.00121875 m for the default rest edge), and span error at or below 1% (0.0195 m for the default span); its latest maxima were 0.00081108 m per edge and 0.01209418 m per span. This single trace is not evidence for long-duration, simultaneous-input, browser, or physical-device stability. Performance evidence still needs browser/device/version, render timing, dropped steps, memory, bandwidth, and scenario coverage. No physical-device or release-performance claim is valid until measured.
 
+A deterministic five-second all-nine-performer walk/stick trace reports finite coordinates and zero pole error, but 0.21491251 m maximum edge error, 2.20149574 m maximum span error, and three segment self-contacts. The trace deliberately reports rather than accepts those values: it establishes an active coupled length/self-collision defect that must be resolved before local physics release readiness.
+
 ## Current environment blocker
 
 On 2026-12-07, the local Vite server started at `http://localhost:5173`, but the available browser automation host could not connect. Browser interaction and real-device test evidence therefore remain uncollected; this does not imply a browser test pass or failure.
