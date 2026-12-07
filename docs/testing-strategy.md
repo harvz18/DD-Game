@@ -26,6 +26,8 @@ The practice HUD consumes a throttled, read-only simulation diagnostics snapshot
 
 A deterministic five-second all-nine-performer walk/stick trace reports finite coordinates and zero pole error. The bounded active-anchor feasibility projection improved its maximum edge error from 0.21491251 m to 0.11523438 m, maximum span error from 2.20149574 m to 0.86208196 m, and segment self-contacts from three to two. The trace deliberately reports rather than accepts those values: it establishes an active coupled length/self-collision defect that must be resolved before local physics release readiness.
 
+The owner-approved active-walker distribution rule shares horizontal excess only between neighboring performers that both have actual walking input. Its current trace is finite with zero pole error but reports 0.13947092 m maximum edge error, 1.01225638 m maximum span error, and three segment contacts. It is an explicit current behavior choice, not acceptance evidence.
+
 ## Current environment blocker
 
 On 2026-12-07, the local Vite server started at `http://localhost:5173`, but the available browser automation host could not connect. Browser interaction and real-device test evidence therefore remain uncollected; this does not imply a browser test pass or failure.

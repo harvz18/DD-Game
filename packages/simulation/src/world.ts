@@ -506,6 +506,31 @@ function constrainFabricAnchorSpans(world: SimulationWorld): void {
     }
   }
 }
+function distributeActiveWalkingSpanCorrection(world: SimulationWorld): void {
+  // When both neighbours are genuinely walking, share only the horizontal
+  // excess needed to keep their attached span feasible. This is the explicit
+  // active-walker authority rule; stick-only and turn-only frames never enter
+  // this solver.
+  for (let pass = 0; pass < 20; pass += 1) {
+    for (let index = 0; index < world.performers.length - 1; index += 1) {
+      const first = world.performers[index];
+      const second = world.performers[index + 1];
+      if (first === undefined || second === undefined || !world.walkingPerformerIds.has(first.id) || !world.walkingPerformerIds.has(second.id)) continue;
+      const dx = second.pole.topPosition.x - first.pole.topPosition.x;
+      const dy = second.pole.topPosition.y - first.pole.topPosition.y;
+      const dz = second.pole.topPosition.z - first.pole.topPosition.z;
+      const distance = Math.hypot(dx, dy, dz);
+      const horizontalDistance = Math.hypot(dx, dz);
+      if (distance <= world.config.spanLengthMeters + SEGMENT_EPSILON || horizontalDistance <= SEGMENT_EPSILON) continue;
+      const correction = Math.min((distance - world.config.spanLengthMeters) / 2, horizontalDistance / 2);
+      const offset = { x: dx / horizontalDistance * correction, z: dz / horizontalDistance * correction };
+      const firstRoot = { x: first.rootPosition.x + offset.x, y: first.rootPosition.y, z: first.rootPosition.z + offset.z };
+      const secondRoot = { x: second.rootPosition.x - offset.x, y: second.rootPosition.y, z: second.rootPosition.z - offset.z };
+      world.performers[index] = { ...first, rootPosition: firstRoot, ...withConstrainedPole(first, firstRoot, first.facingRadians, first.stickDirectionLocal, world.config) };
+      world.performers[index + 1] = { ...second, rootPosition: secondRoot, ...withConstrainedPole(second, secondRoot, second.facingRadians, second.stickDirectionLocal, world.config) };
+    }
+  }
+}
 
 export function createWorld(config: DragonDanceConfig = createConfig(), seed = 1): SimulationWorld {
   assertSeed(seed);
@@ -556,6 +581,7 @@ export function step(world: SimulationWorld, inputs: readonly SimulationInputFra
     const settledVelocity = y <= 0 ? 0 : verticalVelocityMetersPerSecond;
     return { ...performer, rootPosition, verticalVelocityMetersPerSecond: settledVelocity, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal, world.config) };
   });
+  distributeActiveWalkingSpanCorrection(world);
   constrainFabricAnchorSpans(world);
   solveFabric(world, dt);
   world.tick += 1;
