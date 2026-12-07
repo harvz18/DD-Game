@@ -174,6 +174,62 @@ function performerCollisionCapsules(performer: PerformerState): readonly Collisi
     { start: performer.grip.rightElbowPosition, end: performer.grip.rightHandPosition, radiusMeters: ARM_COLLISION_RADIUS_METERS }
   ];
 }
+
+function poleClearsOtherPerformerBodies(world: SimulationWorld, performerId: number, pole: PerformerState['pole']): boolean {
+  return world.performers.every((other) => {
+    if (other.id === performerId) return true;
+    return performerCollisionCapsules(other).every((capsule) => {
+      const closest = analyticCollisionAdapter.closestPointsOnSegments(pole.bottomPosition, pole.topPosition, capsule.start, capsule.end);
+      return Math.hypot(closest.first.x - closest.second.x, closest.first.y - closest.second.y, closest.first.z - closest.second.z) >= POLE_COLLISION_RADIUS_METERS + capsule.radiusMeters - SEGMENT_EPSILON;
+    });
+  });
+}
+
+/**
+ * Restricts a changed pole pose before fabric solving if its capsule would
+ * tunnel through another performer. It interpolates from the prior feasible
+ * orientation, so invalid stick input changes the actual pole pose rather
+ * than relocating either performer's root.
+ */
+function constrainPolesToOtherPerformerBodies(world: SimulationWorld, previousPoles: readonly PerformerState['pole'][], candidatePerformerIds: ReadonlySet<number>): void {
+  world.performers.forEach((performer, index) => {
+    if (!candidatePerformerIds.has(performer.id)) return;
+    const previous = previousPoles[index];
+    if (previous === undefined) return;
+    const topDelta = Math.hypot(
+      performer.pole.topPosition.x - previous.topPosition.x,
+      performer.pole.topPosition.y - previous.topPosition.y,
+      performer.pole.topPosition.z - previous.topPosition.z
+    );
+    if (topDelta <= SEGMENT_EPSILON || poleClearsOtherPerformerBodies(world, performer.id, performer.pole)) return;
+
+    const priorDirection = previous.directionWorld;
+    const requestedDirection = performer.pole.directionWorld;
+    const atFactor = (factor: number): PerformerState => {
+      const direction = normalizedDirection({
+        x: priorDirection.x + (requestedDirection.x - priorDirection.x) * factor,
+        y: priorDirection.y + (requestedDirection.y - priorDirection.y) * factor,
+        z: priorDirection.z + (requestedDirection.z - priorDirection.z) * factor
+      });
+      return {
+        ...performer,
+        ...withConstrainedPole(performer, performer.rootPosition, performer.facingRadians, localDirectionForWorld(direction, performer.facingRadians), world.config)
+      };
+    };
+    let best = atFactor(0);
+    if (!poleClearsOtherPerformerBodies(world, performer.id, best.pole)) return;
+    let low = 0;
+    let high = 1;
+    for (let iteration = 0; iteration < 24; iteration += 1) {
+      const candidate = atFactor((low + high) / 2);
+      if (poleClearsOtherPerformerBodies(world, performer.id, candidate.pole)) {
+        low = (low + high) / 2;
+        best = candidate;
+      } else high = (low + high) / 2;
+    }
+    world.performers[index] = best;
+  });
+}
 function lowerLegCapsuleAt(rootPosition: Vec3): CollisionCapsule {
   return {
     start: { x: rootPosition.x, y: rootPosition.y + TORSO_BOTTOM_HEIGHT_METERS, z: rootPosition.z },
@@ -570,7 +626,22 @@ export function step(world: SimulationWorld, inputs: readonly SimulationInputFra
   inputs.forEach(assertInputFrame);
   world.activeStickPerformerIds = new Set(inputs.filter((input) => input.rightStick !== undefined).map((input) => input.performerId));
   world.walkingPerformerIds = new Set(inputs.filter((input) => resolveLeftStick(input.leftStick, world.config, input.run, input.crouch).movementMode === 'walking').map((input) => input.performerId));
+  const poleBodyCandidateIds = new Set<number>();
+  inputs.forEach((input) => {
+    if (input.rightStick !== undefined || resolveLeftStick(input.leftStick, world.config, input.run, input.crouch).movementMode !== 'idle') {
+      poleBodyCandidateIds.add(input.performerId);
+    }
+  });
+  // Anchor-span feasibility may rotate a direct active input's immediate
+  // neighbours. They need the same body-clearance restriction, while passive
+  // poles that did not receive a new kinematic target remain in the fabric
+  // response path and do not pay per-tick broadphase cost.
+  world.activeStickPerformerIds.forEach((performerId) => {
+    if (performerId > 1) poleBodyCandidateIds.add(performerId - 1);
+    if (performerId < PERFORMER_COUNT) poleBodyCandidateIds.add(performerId + 1);
+  });
   world.rootDisplacements = [];
+  const previousPoles = world.performers.map((performer) => performer.pole);
   world.performers = world.performers.map((performer) => ({ ...performer, movementMode: 'idle', actualSpeedMetersPerSecond: 0 }));
   inputs.forEach((input) => applyInput(world, input, dt));
   world.performers = world.performers.map((performer) => {
@@ -583,6 +654,7 @@ export function step(world: SimulationWorld, inputs: readonly SimulationInputFra
   });
   distributeActiveWalkingSpanCorrection(world);
   constrainFabricAnchorSpans(world);
+  if (poleBodyCandidateIds.size > 0) constrainPolesToOtherPerformerBodies(world, previousPoles, poleBodyCandidateIds);
   solveFabric(world, dt);
   world.tick += 1;
 }

@@ -296,6 +296,34 @@ describe('Phase 2 independent movement', () => {
     expect(performer.pole.bottomPosition.y).toBeGreaterThanOrEqual(-1e-9);
   });
 
+  it('restricts a changed pole target before it passes through another performer body', () => {
+    const world = createWorld();
+    const first = world.performers[0]!;
+    const second = world.performers[1]!;
+    // Arrange two roots at valid body-clearance distance. A forward target
+    // from performer one would otherwise send its pole through performer
+    // two's torso capsule.
+    world.performers[0] = { ...first, rootPosition: { x: 0, y: 0, z: 0.5 } };
+    world.performers[1] = { ...second, rootPosition: { x: 0, y: 0, z: 1 } };
+    const rootsBefore = world.performers.slice(0, 2).map((performer) => ({ ...performer.rootPosition }));
+    step(world, [input(1, 1, { leftStick: { x: 0, y: -0.2 }, rightStick: { x: 0, y: 0 } })]);
+    const pole = world.performers[0]!.pole;
+    const otherRoot = world.performers[1]!.rootPosition;
+    const poleDelta = {
+      x: pole.topPosition.x - pole.bottomPosition.x,
+      z: pole.topPosition.z - pole.bottomPosition.z
+    };
+    const factor = Math.max(0, Math.min(1, ((otherRoot.x - pole.bottomPosition.x) * poleDelta.x + (otherRoot.z - pole.bottomPosition.z) * poleDelta.z) / (poleDelta.x * poleDelta.x + poleDelta.z * poleDelta.z)));
+    const horizontalPoleBodyDistance = Math.hypot(
+      pole.bottomPosition.x + poleDelta.x * factor - otherRoot.x,
+      pole.bottomPosition.z + poleDelta.z * factor - otherRoot.z
+    );
+    expect(pole.directionWorld.z).toBeLessThan(0.99);
+    expect(horizontalPoleBodyDistance).toBeGreaterThanOrEqual(0.22 + 0.05 - 1e-6);
+    expect(world.performers.slice(0, 2).map((performer) => performer.rootPosition)).toEqual(rootsBefore);
+    expect(diagnostics(world).maxPoleLengthErrorMeters).toBeLessThanOrEqual(1e-5);
+  });
+
   it('clamps an unreachable two-hand pole target and holds the actual feasible pose on release', () => {
     const world = createWorld();
     const rootBefore = { ...world.performers[0]!.rootPosition };

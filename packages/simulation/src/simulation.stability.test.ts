@@ -28,13 +28,14 @@ describe('headless simulation stability', () => {
     expect(maximumSpanErrorMeters).toBeLessThanOrEqual(world.config.spanLengthMeters * 0.01);
   }, 15_000);
 
-  it('keeps a five-second deterministic simultaneous-input trace finite and reports constraint/contact measurements', () => {
+  it('keeps a five-second deterministic simultaneous-input trace finite and restores settled fabric constraints after release', () => {
     const world = createWorld();
     let maximumPoleErrorMeters = 0;
     let maximumEdgeErrorMeters = 0;
     let maximumSpanErrorMeters = 0;
     let maximumParticleContacts = 0;
     let maximumSegmentContacts = 0;
+    let maximumAnchorSpanExcessMeters = 0;
     for (let tick = 0; tick < 600; tick += 1) {
       const inputs: PerformerInput[] = Array.from({ length: 9 }, (_, index) => {
         const performerId = index + 1;
@@ -57,6 +58,11 @@ describe('headless simulation stability', () => {
       maximumSpanErrorMeters = Math.max(maximumSpanErrorMeters, current.maxFabricSpanErrorMeters);
       maximumParticleContacts = Math.max(maximumParticleContacts, current.fabricSelfCollisionContacts);
       maximumSegmentContacts = Math.max(maximumSegmentContacts, current.fabricSegmentSelfCollisionContacts);
+      maximumAnchorSpanExcessMeters = Math.max(maximumAnchorSpanExcessMeters, world.performers.reduce((maximum, performer, index, performers) => {
+        const next = performers[index + 1];
+        if (next === undefined) return maximum;
+        return Math.max(maximum, Math.hypot(next.pole.topPosition.x - performer.pole.topPosition.x, next.pole.topPosition.y - performer.pole.topPosition.y, next.pole.topPosition.z - performer.pole.topPosition.z) - world.config.spanLengthMeters);
+      }, 0));
     }
     const state = snapshot(world);
     const coordinates = [
@@ -64,7 +70,15 @@ describe('headless simulation stability', () => {
       ...state.fabric.particles.flatMap((particle) => [particle.position, particle.previousPosition])
     ];
     expect(coordinates.every((position) => Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z))).toBe(true);
-    console.info(`simultaneous-input-5s max-pole-error-m=${maximumPoleErrorMeters.toFixed(8)} max-edge-error-m=${maximumEdgeErrorMeters.toFixed(8)} max-span-error-m=${maximumSpanErrorMeters.toFixed(8)} particle-contacts=${maximumParticleContacts} segment-contacts=${maximumSegmentContacts}`);
+    console.info(`simultaneous-input-5s max-pole-error-m=${maximumPoleErrorMeters.toFixed(8)} max-edge-error-m=${maximumEdgeErrorMeters.toFixed(8)} max-span-error-m=${maximumSpanErrorMeters.toFixed(8)} max-anchor-span-excess-m=${maximumAnchorSpanExcessMeters.toFixed(8)} particle-contacts=${maximumParticleContacts} segment-contacts=${maximumSegmentContacts}`);
     expect(maximumPoleErrorMeters).toBeLessThanOrEqual(1e-5);
+
+    for (let tick = 0; tick < 240; tick += 1) step(world, []);
+    const settled = diagnostics(world);
+    console.info(`simultaneous-release-settle edge-error-m=${settled.maxFabricEdgeErrorMeters.toFixed(8)} span-error-m=${settled.maxFabricSpanErrorMeters.toFixed(8)} particle-contacts=${settled.fabricSelfCollisionContacts} segment-contacts=${settled.fabricSegmentSelfCollisionContacts}`);
+    expect(settled.maxFabricEdgeErrorMeters).toBeLessThanOrEqual(world.fabric.restEdgeLengthMeters * 0.01);
+    expect(settled.maxFabricSpanErrorMeters).toBeLessThanOrEqual(world.config.spanLengthMeters * 0.01);
+    expect(settled.fabricSelfCollisionContacts).toBe(0);
+    expect(settled.fabricSegmentSelfCollisionContacts).toBe(0);
   }, 20_000);
 });
