@@ -248,8 +248,10 @@ describe('Phase 2 independent movement', () => {
       input(2, 1, { rightStick: { x: -1, y: 0 } })
     ]);
     expect(world.performers.slice(0, 2).map((performer) => performer.rootPosition)).toEqual(rootsBefore);
-    expect(world.performers[0]!.pole.directionWorld.x).toBeCloseTo(-1, 6);
-    expect(world.performers[1]!.pole.directionWorld.x).toBeCloseTo(1, 6);
+    expect(world.performers.slice(0, 2).every((performer) => performer.grip.feasible)).toBe(true);
+    const firstTop = world.performers[0]!.pole.topPosition;
+    const secondTop = world.performers[1]!.pole.topPosition;
+    expect(Math.hypot(firstTop.x - secondTop.x, firstTop.y - secondTop.y, firstTop.z - secondTop.z)).toBeLessThanOrEqual(world.config.spanLengthMeters + 1e-6);
     expect(diagnostics(world).maxPoleLengthErrorMeters).toBeLessThanOrEqual(1e-5);
   });
 

@@ -463,6 +463,49 @@ function solveFabric(world: SimulationWorld, dt: number): void {
     return { ...performer, rootPosition, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal, world.config) };
   });
 }
+function constrainFabricAnchorSpans(world: SimulationWorld): void {
+  // A fabric span cannot be shorter than the straight-line separation of its
+  // two pole tips. Project impossible anchor separations before the fabric
+  // solve, yielding passive poles before active targets and never moving a
+  // root from stick-only input.
+  if (world.activeStickPerformerIds.size === 0) return;
+  for (let pass = 0; pass < 20; pass += 1) {
+    for (let index = 0; index < world.performers.length - 1; index += 1) {
+      const first = world.performers[index];
+      const second = world.performers[index + 1];
+      if (first === undefined || second === undefined) continue;
+      const delta = {
+        x: second.pole.topPosition.x - first.pole.topPosition.x,
+        y: second.pole.topPosition.y - first.pole.topPosition.y,
+        z: second.pole.topPosition.z - first.pole.topPosition.z
+      };
+      const distance = Math.hypot(delta.x, delta.y, delta.z);
+      if (distance <= world.config.spanLengthMeters + SEGMENT_EPSILON) continue;
+      const normal = { x: delta.x / distance, y: delta.y / distance, z: delta.z / distance };
+      const excess = distance - world.config.spanLengthMeters;
+      const firstActive = world.activeStickPerformerIds.has(first.id);
+      const secondActive = world.activeStickPerformerIds.has(second.id);
+      const firstShare = firstActive && !secondActive ? 0 : !firstActive && secondActive ? 1 : 0.5;
+      const secondShare = 1 - firstShare;
+      const adjust = (performer: PerformerState, sign: number, share: number): PerformerState => {
+        if (share <= 0) return performer;
+        const targetTop = {
+          x: performer.pole.topPosition.x + normal.x * excess * sign * share,
+          y: performer.pole.topPosition.y + normal.y * excess * sign * share,
+          z: performer.pole.topPosition.z + normal.z * excess * sign * share
+        };
+        const direction = normalizedDirection({
+          x: targetTop.x - performer.pole.gripPosition.x,
+          y: targetTop.y - performer.pole.gripPosition.y,
+          z: targetTop.z - performer.pole.gripPosition.z
+        });
+        return { ...performer, ...withConstrainedPole(performer, performer.rootPosition, performer.facingRadians, localDirectionForWorld(direction, performer.facingRadians), world.config) };
+      };
+      world.performers[index] = adjust(first, 1, firstShare);
+      world.performers[index + 1] = adjust(second, -1, secondShare);
+    }
+  }
+}
 
 export function createWorld(config: DragonDanceConfig = createConfig(), seed = 1): SimulationWorld {
   assertSeed(seed);
@@ -513,6 +556,7 @@ export function step(world: SimulationWorld, inputs: readonly SimulationInputFra
     const settledVelocity = y <= 0 ? 0 : verticalVelocityMetersPerSecond;
     return { ...performer, rootPosition, verticalVelocityMetersPerSecond: settledVelocity, ...withConstrainedPole(performer, rootPosition, performer.facingRadians, performer.stickDirectionLocal, world.config) };
   });
+  constrainFabricAnchorSpans(world);
   solveFabric(world, dt);
   world.tick += 1;
 }
