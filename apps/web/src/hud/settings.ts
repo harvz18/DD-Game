@@ -1,5 +1,5 @@
-export const HUD_SETTINGS_STORAGE_KEY = 'dragon-dance.hud.v2';
-const LEGACY_HUD_SETTINGS_STORAGE_KEY = 'dragon-dance.hud.v1';
+export const HUD_SETTINGS_STORAGE_KEY = 'dragon-dance.hud.v3';
+const LEGACY_HUD_SETTINGS_STORAGE_KEYS = ['dragon-dance.hud.v2', 'dragon-dance.hud.v1'] as const;
 
 export type HudControl = 'left' | 'right' | 'actions';
 export type HudLayoutPreset = 'two-finger' | 'three-finger' | 'four-finger' | 'custom';
@@ -14,6 +14,12 @@ export interface HudSettings {
 }
 
 const PRESET_POSITIONS: Readonly<Record<Exclude<HudLayoutPreset, 'custom'>, HudPositions>> = Object.freeze({
+  'two-finger': { left: { x: 9, y: 6 }, right: { x: 91, y: 6 }, actions: { x: 91, y: 48 } },
+  'three-finger': { left: { x: 6, y: 5 }, right: { x: 94, y: 5 }, actions: { x: 94, y: 48 } },
+  'four-finger': { left: { x: 8, y: 6 }, right: { x: 92, y: 6 }, actions: { x: 50, y: 12 } }
+});
+
+const V2_PRESET_POSITIONS: Readonly<Record<Exclude<HudLayoutPreset, 'custom'>, HudPositions>> = Object.freeze({
   'two-finger': { left: { x: 9, y: 6 }, right: { x: 91, y: 6 }, actions: { x: 91, y: 74 } },
   'three-finger': { left: { x: 6, y: 5 }, right: { x: 94, y: 5 }, actions: { x: 94, y: 75 } },
   'four-finger': { left: { x: 8, y: 6 }, right: { x: 92, y: 6 }, actions: { x: 50, y: 78 } }
@@ -55,8 +61,24 @@ export function applyHudLayoutPreset(settings: HudSettings, layoutPreset: Exclud
 export function loadHudSettings(storage: Pick<Storage, 'getItem'> | undefined): HudSettings {
   if (storage === undefined) return DEFAULT_HUD_SETTINGS;
   try {
-    const raw = storage.getItem(HUD_SETTINGS_STORAGE_KEY) ?? storage.getItem(LEGACY_HUD_SETTINGS_STORAGE_KEY);
-    return raw === null ? DEFAULT_HUD_SETTINGS : normalizeHudSettings(JSON.parse(raw) as Partial<HudSettings>);
+    const current = storage.getItem(HUD_SETTINGS_STORAGE_KEY);
+    if (current !== null) return normalizeHudSettings(JSON.parse(current) as Partial<HudSettings>);
+    const legacy = LEGACY_HUD_SETTINGS_STORAGE_KEYS.map((key) => storage.getItem(key)).find((value): value is string => value !== null);
+    if (legacy === undefined) return DEFAULT_HUD_SETTINGS;
+    const parsed = JSON.parse(legacy) as Partial<HudSettings>;
+    const layoutPreset = isLayoutPreset(parsed.layoutPreset) ? parsed.layoutPreset : undefined;
+    const legacyPositions = layoutPreset === undefined || layoutPreset === 'custom' ? undefined : V2_PRESET_POSITIONS[layoutPreset];
+    const wasOldPreset = legacyPositions !== undefined
+      && parsed.positions?.left?.x === legacyPositions.left.x
+      && parsed.positions?.left?.y === legacyPositions.left.y
+      && parsed.positions?.right?.x === legacyPositions.right.x
+      && parsed.positions?.right?.y === legacyPositions.right.y
+      && parsed.positions?.actions?.x === legacyPositions.actions.x
+      && parsed.positions?.actions?.y === legacyPositions.actions.y;
+    if (!wasOldPreset) return normalizeHudSettings(parsed);
+    const withoutLegacyPositions = { ...parsed };
+    delete withoutLegacyPositions.positions;
+    return normalizeHudSettings(withoutLegacyPositions);
   } catch {
     return DEFAULT_HUD_SETTINGS;
   }

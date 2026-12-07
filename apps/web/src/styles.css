@@ -18,12 +18,12 @@ button { font: inherit; }
 .game-canvas { position: absolute !important; inset: 0; pointer-events: none; }
 .game-header, .performer-selector, .phase-note, .diagnostics-panel, .hud, .action-buttons, .desktop-help { position: absolute; z-index: 1; }
 .game-header { top: max(0.8rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: start; gap: 1rem; pointer-events: auto; }
-.header-actions { display: flex; gap: 0.4rem; }
+.header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; max-width: min(33rem, 56vw); }
 .game-header h1 { margin: 0; font-size: clamp(1.1rem, 3vw, 1.6rem); }
 .eyebrow { margin: 0 0 0.15rem; color: #edbd55; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
 .reset-button, .performer-button, .hold-button { border: 1px solid #86b8b7; border-radius: 0.55rem; color: #f4f7f7; background: rgb(9 32 35 / 86%); padding: 0.45rem 0.7rem; touch-action: none; }
 .performer-selector { top: 4rem; left: max(1rem, env(safe-area-inset-left)); display: flex; gap: 0.25rem; pointer-events: auto; }
-.camera-presets { position: absolute; z-index: 1; top: 4rem; right: max(1rem, env(safe-area-inset-right)); display: flex; gap: 0.25rem; pointer-events: auto; }
+.camera-presets { position: absolute; z-index: 1; top: 4.5rem; right: max(1rem, env(safe-area-inset-right)); display: flex; gap: 0.25rem; pointer-events: auto; }
 .performer-button { min-width: 2rem; padding: 0.3rem; }
 .performer-button--selected, .hold-button--held { color: #102528; background: #f5c453; border-color: #f5c453; }
 .phase-note { top: 6.8rem; left: max(1rem, env(safe-area-inset-left)); max-width: min(28rem, 62vw); margin: 0; padding: 0.5rem 0.65rem; border-radius: 0.45rem; background: rgb(9 32 35 / 78%); color: #d3e6e4; font-size: 0.75rem; }
@@ -41,7 +41,7 @@ button { font: inherit; }
 .joystick__ring { inset: 10%; border: 1px dashed rgb(217 255 252 / 55%); }
 .joystick__dead-zone { width: 12%; aspect-ratio: 1; border: 1px solid #edbd55; }
 .joystick__knob { width: 34%; aspect-ratio: 1; background: rgb(237 189 85 / 90%); box-shadow: 0 0 0 2px rgb(10 38 42 / 70%); }
-.action-buttons { position: static; display: grid; gap: 0.5rem; pointer-events: auto; opacity: var(--hud-opacity); transform: scale(var(--hud-size)); transform-origin: top center; }
+.action-buttons { position: static; display: grid; gap: 0.5rem; min-width: 5.25rem; pointer-events: auto; opacity: var(--hud-opacity); transform: scale(var(--hud-size)); transform-origin: center; }
 .hold-button { min-width: 5.25rem; min-height: 2.8rem; font-weight: 700; }
 .desktop-help { bottom: 0.3rem; left: 50%; translate: -50%; margin: 0; color: rgb(233 249 248 / 78%); font-size: 0.68rem; white-space: nowrap; }
 .orientation-notice { display: none; }
