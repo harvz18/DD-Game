@@ -469,7 +469,7 @@ function constrainFabricAnchorSpans(world: SimulationWorld): void {
   // solve, yielding passive poles before active targets and never moving a
   // root from stick-only input.
   if (world.activeStickPerformerIds.size === 0) return;
-  for (let pass = 0; pass < 20; pass += 1) {
+  for (let pass = 0; pass < 64; pass += 1) {
     for (let index = 0; index < world.performers.length - 1; index += 1) {
       const first = world.performers[index];
       const second = world.performers[index + 1];
